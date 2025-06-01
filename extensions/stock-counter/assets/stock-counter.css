@@ -1,0 +1,12 @@
+.stock-counter {
+  transition: opacity 0.3s ease;
+}
+
+.stock-counter__text {
+  display: inline-block;
+}
+
+/* Hide stock counter when variant changes and JavaScript hasn't updated yet */
+.stock-counter[data-loading="true"] {
+  opacity: 0.5;
+} 

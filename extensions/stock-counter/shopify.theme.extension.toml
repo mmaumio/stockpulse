@@ -1,0 +1,3 @@
+name = "stock-counter"
+type = "theme"
+description = "Display stock levels on product pages" 
