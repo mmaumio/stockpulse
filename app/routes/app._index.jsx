@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Page,
   Layout,
@@ -8,11 +8,15 @@ import {
   Text,
   Banner,
   Select,
+  Button,
+  Popover,
 } from "@shopify/polaris";
 import { json } from "@remix-run/node";
-import { Form, useActionData, useLoaderData } from "@remix-run/react";
+import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
+import data from '@emoji-mart/data';
+import Picker from '@emoji-mart/react';
 
 export const loader = async ({ request }) => {
   const { session } = await authenticate.admin(request);
@@ -23,7 +27,7 @@ export const loader = async ({ request }) => {
     });
 
     const defaultSettings = {
-      templateText: "Only [quantity] remaining",
+      templateText: "Only  remaining",
       showBelowQty: 10,
       enabled: true,
     };
@@ -35,7 +39,7 @@ export const loader = async ({ request }) => {
     console.error("Error loading settings:", error);
     return json({
       settings: {
-        templateText: "Only [quantity] remaining",
+        templateText: "Only remaining",
         showBelowQty: 10,
         enabled: true,
       },
@@ -150,18 +154,70 @@ export default function Index() {
   const { settings } = useLoaderData();
   const actionData = useActionData();
   const [formState, setFormState] = useState(settings);
+  const [ReactQuill, setReactQuill] = useState(null);
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const quillRef = useRef(null);
+  const [isDirty, setIsDirty] = useState(false);
+  const navigation = useNavigation();
+
+  useEffect(() => {
+    // Dynamically import React Quill on the client side
+    import('react-quill').then((module) => {
+      setReactQuill(() => module.default);
+    });
+  }, []);
+
+  const modules = {
+    toolbar: {
+      container: [
+        [{ 'header': [1, 2, 3, false] }],
+        [{ 'size': ['small', false, 'large', 'huge'] }],
+        ['bold', 'italic', 'underline'],
+        [{ 'color': [] }],
+        ['link'],
+        ['clean']
+      ],
+    }
+  };
+
+  const formats = [
+    'header',
+    'size',
+    'bold', 'italic', 'underline',
+    'color',
+    'link'
+  ];
 
   const handleTextChange = useCallback((value) => {
     setFormState((prev) => ({ ...prev, templateText: value }));
+    setIsDirty(true);
   }, []);
 
   const handleQtyChange = useCallback((value) => {
     setFormState((prev) => ({ ...prev, showBelowQty: parseInt(value) || 0 }));
+    setIsDirty(true);
   }, []);
 
   const handleEnabledChange = useCallback((value) => {
     setFormState((prev) => ({ ...prev, enabled: value === "true" }));
+    setIsDirty(true);
   }, []);
+
+  // Reset dirty state after successful submission
+  useEffect(() => {
+    if (actionData?.status === "success") {
+      setIsDirty(false);
+    }
+  }, [actionData]);
+
+  const handleEmojiSelect = (emoji) => {
+    if (quillRef.current) {
+      const editor = quillRef.current.getEditor();
+      const range = editor.getSelection(true);
+      editor.insertText(range.index, emoji.native);
+      setShowEmojiPicker(false);
+    }
+  };
 
   return (
     <Page
@@ -181,7 +237,7 @@ export default function Index() {
           )}
 
           <Card sectioned>
-            <Form method="POST" data-save-bar>
+            <Form method="POST" {...(isDirty && { 'data-dirty': true })}>
               <FormLayout>
                 <Select
                   label="Enable Stock Counter"
@@ -194,14 +250,68 @@ export default function Index() {
                   onChange={handleEnabledChange}
                 />
 
-                <TextField
-                  label="Template Text"
-                  name="templateText"
-                  value={formState.templateText}
-                  onChange={handleTextChange}
-                  helpText="Use [quantity] to show the current stock level"
-                  autoComplete="off"
+                <input 
+                  type="hidden" 
+                  name="templateText" 
+                  value={formState.templateText} 
                 />
+                <Text as="h2">Template Text</Text>
+                <div style={{ marginTop: '4px' }}>
+                  {ReactQuill ? (
+                    <>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                        <Button 
+                          onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                          size="slim"
+                        >
+                          Add Emoji
+                        </Button>
+                        {showEmojiPicker && (
+                          <div style={{ 
+                            position: 'absolute', 
+                            zIndex: 1000, 
+                            backgroundColor: 'white',
+                            boxShadow: '0 0 10px rgba(0,0,0,0.1)',
+                            borderRadius: '8px'
+                          }}>
+                            <Picker 
+                              data={data} 
+                              onEmojiSelect={handleEmojiSelect}
+                              theme="light"
+                              set="native"
+                            />
+                          </div>
+                        )}
+                      </div>
+                      <ReactQuill
+                        ref={quillRef}
+                        value={formState.templateText}
+                        onChange={handleTextChange}
+                        modules={modules}
+                        formats={formats}
+                        theme="snow"
+                        style={{
+                          height: '150px',
+                          marginBottom: '40px'
+                        }}
+                      />
+                      <link 
+                        rel="stylesheet" 
+                        href="https://unpkg.com/react-quill@1.3.5/dist/quill.snow.css" 
+                      />
+                    </>
+                  ) : (
+                    <TextField
+                      label="Loading editor..."
+                      value={formState.templateText}
+                      onChange={handleTextChange}
+                      multiline={4}
+                    />
+                  )}
+                </div>
+                <Text as="p" variant="bodyMd" color="subdued">
+                  Use [variant_quantity] to show the current stock level
+                </Text>
 
                 <TextField
                   label="Show Below Quantity"
