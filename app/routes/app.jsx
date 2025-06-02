@@ -21,7 +21,7 @@ export default function App() {
         apiKey={apiKey}
         config={{
           iframeOptions: {
-            sandbox: "allow-scripts allow-forms allow-popups allow-same-origin allow-top-navigation"
+            sandbox: "allow-scripts allow-forms allow-popups allow-same-origin allow-top-navigation allow-storage-access-by-user-activation"
           }
         }}
       >

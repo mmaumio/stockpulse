@@ -2,32 +2,33 @@
 {% assign inventory_quantity = current_variant.inventory_quantity %}
 {% assign app_settings = app.metafields.stockpulse.stock_counter_settings.value %}
 
+{{ 'stock-counter.css' | asset_url | stylesheet_tag }}
 
-
-<div class="stock-counter">
-
+<div 
+  class="stock-counter"
+  data-product-id="{{ product.id }}"
+  data-variant-id="{{ current_variant.id }}"
+  data-threshold="{{ app_settings.showBelowQty | default: 10 }}"
+  data-animation-style="{{ app_settings.animationStyle | default: 'none' }}"
+>
   {% if app_settings != blank %}
-    {% if inventory_quantity > 0 %}
+    {% if inventory_quantity > 0 and inventory_quantity <= app_settings.showBelowQty %}
       {% assign message = app_settings.templateText %}
       {% assign message = message | replace: "{{variant_quantity}}", inventory_quantity %}
       <p class="stock-counter__text">{{ message }}</p>
-    {% else %}
+    {% elsif inventory_quantity <= 0 %}
       <p class="stock-counter__text">Out of stock</p>
     {% endif %}
   {% else %}
-    <p class="stock-counter__text">Only {{ inventory_quantity }} remaining</p>
+    {% if inventory_quantity > 0 and inventory_quantity <= 10 %}
+      <p class="stock-counter__text">Only {{ inventory_quantity }} remaining</p>
+    {% elsif inventory_quantity <= 0 %}
+      <p class="stock-counter__text">Out of stock</p>
+    {% endif %}
   {% endif %}
 </div>
 
-<style>
-  .stock-counter {
-    margin: 10px 0;
-  }
-  .stock-counter__text {
-    display: inline-block;
-    margin: 0;
-  }
-</style>
+<script src="{{ 'stock-counter.js' | asset_url }}" defer></script>
 
 {% schema %}
 {

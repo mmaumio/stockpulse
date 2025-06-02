@@ -10,6 +10,7 @@ import {
   Select,
   Button,
   Popover,
+  ChoiceList,
 } from "@shopify/polaris";
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
@@ -27,9 +28,10 @@ export const loader = async ({ request }) => {
     });
 
     const defaultSettings = {
-      templateText: "Only  remaining",
+      templateText: "Only [quantity] remaining",
       showBelowQty: 10,
       enabled: true,
+      animationStyle: "none"
     };
 
     return json({
@@ -39,23 +41,29 @@ export const loader = async ({ request }) => {
     console.error("Error loading settings:", error);
     return json({
       settings: {
-        templateText: "Only remaining",
+        templateText: "Only [quantity] remaining",
         showBelowQty: 10,
         enabled: true,
+        animationStyle: "none"
       },
     });
   }
 };
 
 export const action = async ({ request }) => {
-  const { session, admin } = await authenticate.admin(request);
-  const formData = await request.formData();
-
-  const templateText = formData.get("templateText") || "Only [quantity] remaining";
-  const showBelowQty = parseInt(formData.get("showBelowQty") || "10");
-  const enabled = formData.get("enabled") === "true";
-
   try {
+    const { session, admin } = await authenticate.admin(request);
+
+    if (!session || !admin) {
+      throw new Response("Session expired", { status: 401 });
+    }
+
+    const formData = await request.formData();
+    const templateText = formData.get("templateText") || "Only [quantity] remaining";
+    const showBelowQty = parseInt(formData.get("showBelowQty") || "10");
+    const enabled = formData.get("enabled") === "true";
+    const animationStyle = formData.get("animationStyle") || "none";
+
     // Save to SQLite database
     const existingSettings = await prisma.stockCounterSettings.findFirst({
       where: { shop: session.shop },
@@ -69,6 +77,7 @@ export const action = async ({ request }) => {
           templateText,
           showBelowQty,
           enabled,
+          animationStyle,
         },
       });
     } else {
@@ -78,26 +87,31 @@ export const action = async ({ request }) => {
           templateText,
           showBelowQty,
           enabled,
+          animationStyle,
         },
       });
     }
 
     // Get Shop Global ID for metafields
-    const shopResponse = await admin.graphql(`
-      {
+    const shopResponse = await admin.graphql(
+      `{
         currentAppInstallation {
           id
         }
-      }
-    `);
-    const dataCurrentApp = await shopResponse.json();
-    const shopId = dataCurrentApp.data.currentAppInstallation.id;
+      }`
+    );
 
-    // Save to Shopify metafields
+    const dataCurrentApp = await shopResponse.json();
+    if (!dataCurrentApp?.data?.currentAppInstallation?.id) {
+      throw new Error("Failed to get app installation ID");
+    }
+
+    const shopId = dataCurrentApp.data.currentAppInstallation.id;
     const metafieldValue = {
       templateText,
       showBelowQty,
       enabled,
+      animationStyle,
     };
 
     const response = await admin.graphql(
@@ -108,8 +122,6 @@ export const action = async ({ request }) => {
             key
             namespace
             value
-            createdAt
-            updatedAt
           }
           userErrors {
             field
@@ -134,6 +146,13 @@ export const action = async ({ request }) => {
     );
 
     const responseJson = await response.json();
+    if (responseJson.errors || responseJson.data?.metafieldsSet?.userErrors?.length > 0) {
+      throw new Error(
+        responseJson.errors?.[0]?.message || 
+        responseJson.data?.metafieldsSet?.userErrors[0]?.message ||
+        "Failed to save metafields"
+      );
+    }
 
     return json({ 
       status: "success", 
@@ -142,6 +161,9 @@ export const action = async ({ request }) => {
     });
   } catch (error) {
     console.error("Error saving settings:", error);
+    if (error instanceof Response) {
+      throw error;
+    }
     return json({
       status: "error",
       message: "Failed to save settings. Please try again.",
@@ -203,6 +225,11 @@ export default function Index() {
     setIsDirty(true);
   }, []);
 
+  const handleAnimationStyleChange = useCallback((value) => {
+    setFormState((prev) => ({ ...prev, animationStyle: value }));
+    setIsDirty(true);
+  }, []);
+
   // Reset dirty state after successful submission
   useEffect(() => {
     if (actionData?.status === "success") {
@@ -237,7 +264,7 @@ export default function Index() {
           )}
 
           <Card sectioned>
-            <Form method="POST" {...(isDirty && { 'data-dirty': true })}>
+            <Form method="POST" {...(isDirty && { 'data-dirty': true })} data-save-bar>
               <FormLayout>
                 <Select
                   label="Enable Stock Counter"
@@ -248,6 +275,25 @@ export default function Index() {
                   name="enabled"
                   value={formState.enabled.toString()}
                   onChange={handleEnabledChange}
+                />
+
+                <ChoiceList
+                  title="Animation Style"
+                  choices={[
+                    {label: "None", value: "none"},
+                    {label: "Bounce", value: "bounce"},
+                    {label: "Flash", value: "flash"},
+                    {label: "Pulse", value: "pulse"},
+                    {label: "Swing", value: "swing"},
+                    {label: "Heart Beat", value: "heartBeat"}
+                  ]}
+                  selected={[formState.animationStyle]}
+                  onChange={(value) => handleAnimationStyleChange(value[0])}
+                />
+                <input 
+                  type="hidden" 
+                  name="animationStyle" 
+                  value={formState.animationStyle} 
                 />
 
                 <input 
