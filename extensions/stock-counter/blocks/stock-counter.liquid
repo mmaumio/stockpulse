@@ -1,30 +1,19 @@
 {% assign current_variant = product.selected_or_first_available_variant %}
 {% assign inventory_quantity = current_variant.inventory_quantity %}
-{% assign app_settings = app.metafields.stockpulse.stock_counter_settings.value %}
-
-{{ 'stock-counter.css' | asset_url | stylesheet_tag }}
 
 <div 
   class="stock-counter"
   data-product-id="{{ product.id }}"
   data-variant-id="{{ current_variant.id }}"
-  data-threshold="{{ app_settings.showBelowQty | default: 10 }}"
-  data-animation-style="{{ app_settings.animationStyle | default: 'none' }}"
+  data-threshold="{{ block.settings.showBelowQty | default: 10 }}"
+  data-animation-style="{{ block.settings.animationStyle | default: 'none' }}"
 >
-  {% if app_settings != blank %}
-    {% if inventory_quantity > 0 and inventory_quantity <= app_settings.showBelowQty %}
-      {% assign message = app_settings.templateText %}
-      {% assign message = message | replace: "{{variant_quantity}}", inventory_quantity %}
-      <p class="stock-counter__text">{{ message }}</p>
-    {% elsif inventory_quantity <= 0 %}
-      <p class="stock-counter__text">Out of stock</p>
-    {% endif %}
-  {% else %}
-    {% if inventory_quantity > 0 and inventory_quantity <= 10 %}
-      <p class="stock-counter__text">Only {{ inventory_quantity }} remaining</p>
-    {% elsif inventory_quantity <= 0 %}
-      <p class="stock-counter__text">Out of stock</p>
-    {% endif %}
+  {% if inventory_quantity > 0 and inventory_quantity <= block.settings.showBelowQty %}
+    {% assign message = block.settings.templateText %}
+    {% assign message = message | replace: "[quantity]", inventory_quantity %}
+    <p class="stock-counter__text">{{ message }}</p>
+  {% elsif inventory_quantity <= 0 %}
+    <p class="stock-counter__text">Out of stock</p>
   {% endif %}
 </div>
 
@@ -35,6 +24,34 @@
   "name": "Stock Counter",
   "templates": ["product"],
   "target": "section",
-  "settings": []
+  "stylesheet": "stock-counter.css",
+  "settings": [
+    {
+      "type": "text",
+      "id": "templateText",
+      "label": "Stock Counter Text",
+      "default": "Only [quantity] remaining"
+    },
+    {
+      "type": "number",
+      "id": "showBelowQty",
+      "label": "Show Below Quantity",
+      "default": 10
+    },
+    {
+      "type": "select",
+      "id": "animationStyle",
+      "label": "Animation Style",
+      "options": [
+        {"value": "none", "label": "None"},
+        {"value": "bounce", "label": "Bounce"},
+        {"value": "flash", "label": "Flash"},
+        {"value": "pulse", "label": "Pulse"},
+        {"value": "swing", "label": "Swing"},
+        {"value": "heartBeat", "label": "Heart Beat"}
+      ],
+      "default": "none"
+    }
+  ]
 }
 {% endschema %}
