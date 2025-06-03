@@ -10,6 +10,7 @@ import {
   Select,
   Button,
   Popover,
+  ChoiceList,
 } from "@shopify/polaris";
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
@@ -54,6 +55,7 @@ export const action = async ({ request }) => {
   const templateText = formData.get("templateText") || "Only [quantity] remaining";
   const showBelowQty = parseInt(formData.get("showBelowQty") || "10");
   const enabled = formData.get("enabled") === "true";
+  const animationStyle = formData.get("animationStyle") || "none";
 
   try {
     // Save to SQLite database
@@ -69,6 +71,7 @@ export const action = async ({ request }) => {
           templateText,
           showBelowQty,
           enabled,
+          animationStyle,
         },
       });
     } else {
@@ -78,6 +81,7 @@ export const action = async ({ request }) => {
           templateText,
           showBelowQty,
           enabled,
+          animationStyle,
         },
       });
     }
@@ -98,6 +102,7 @@ export const action = async ({ request }) => {
       templateText,
       showBelowQty,
       enabled,
+      animationStyle,
     };
 
     const response = await admin.graphql(
@@ -203,6 +208,16 @@ export default function Index() {
     setIsDirty(true);
   }, []);
 
+  const handleAnimationStyleChange = useCallback((value) => {
+    setFormState((prev) => ({ ...prev, animationStyle: value[0] }));
+    setIsDirty(true);
+  }, []);
+
+  const handleAnimationSpeedChange = useCallback((value) => {
+    setFormState((prev) => ({ ...prev, animationSpeed: value[0] }));
+    setIsDirty(true);
+  }, []);
+
   // Reset dirty state after successful submission
   useEffect(() => {
     if (actionData?.status === "success") {
@@ -237,7 +252,7 @@ export default function Index() {
           )}
 
           <Card sectioned>
-            <Form method="POST" {...(isDirty && { 'data-dirty': true })}>
+            <Form method="POST" {...(isDirty && { 'data-dirty': true })} data-save-bar>
               <FormLayout>
                 <Select
                   label="Enable Stock Counter"
@@ -249,6 +264,45 @@ export default function Index() {
                   value={formState.enabled.toString()}
                   onChange={handleEnabledChange}
                 />
+
+                <ChoiceList
+                  title="Animation Style"
+                  choices={[
+                    {label: "None", value: "none"},
+                    {label: "Bounce", value: "bounce"},
+                    {label: "Flash", value: "flash"},
+                    {label: "Pulse", value: "pulse"},
+                    {label: "Swing", value: "swing"},
+                    {label: "Heart Beat", value: "heartBeat"}
+                  ]}
+                  selected={[formState.animationStyle || 'none']}
+                  onChange={handleAnimationStyleChange}
+                />
+                <input 
+                  type="hidden" 
+                  name="animationStyle" 
+                  value={formState.animationStyle || 'none'} 
+                />
+
+                {formState.animationStyle !== 'none' && (
+                  <>
+                    <ChoiceList
+                      title="Animation Speed"
+                      choices={[
+                        {label: "Slow", value: "slow"},
+                        {label: "Regular", value: "regular"},
+                        {label: "Fast", value: "fast"}
+                      ]}
+                      selected={[formState.animationSpeed || 'regular']}
+                      onChange={handleAnimationSpeedChange}
+                    />
+                    <input 
+                      type="hidden" 
+                      name="animationSpeed" 
+                      value={formState.animationSpeed || 'regular'} 
+                    />
+                  </>
+                )}
 
                 <input 
                   type="hidden" 
