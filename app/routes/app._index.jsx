@@ -11,39 +11,74 @@ import {
   Button,
   Popover,
   ChoiceList,
+  ResourceList,
+  ResourceItem,
+  Modal,
+  Spinner,
 } from "@shopify/polaris";
 import { json } from "@remix-run/node";
-import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
+import { Form, useActionData, useLoaderData, useNavigation, useSubmit } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import data from '@emoji-mart/data';
 import Picker from '@emoji-mart/react';
 
 export const loader = async ({ request }) => {
-  const { session } = await authenticate.admin(request);
+  const { session, admin } = await authenticate.admin(request);
 
   try {
     const settings = await prisma.stockCounterSettings.findFirst({
       where: { shop: session.shop },
     });
 
+    // Fetch collections
+    const collectionsResponse = await admin.graphql(
+      `{
+        collections(first: 100) {
+          edges {
+            node {
+              id
+              title
+            }
+          }
+        }
+      }`
+    );
+    const collectionsData = await collectionsResponse.json();
+    const collections = collectionsData.data.collections.edges.map(edge => ({
+      id: edge.node.id,
+      title: edge.node.title
+    }));
+
     const defaultSettings = {
-      templateText: "Only  remaining",
+      templateText: "Only [quantity] remaining",
       showBelowQty: 10,
       enabled: true,
+      animationStyle: "none",
+      animationSpeed: "regular",
+      targetType: "all",
+      targetId: null,
+      targetTitle: null
     };
 
     return json({
       settings: settings || defaultSettings,
+      collections
     });
   } catch (error) {
     console.error("Error loading settings:", error);
     return json({
       settings: {
-        templateText: "Only remaining",
+        templateText: "Only [quantity] remaining",
         showBelowQty: 10,
         enabled: true,
+        animationStyle: "none",
+        animationSpeed: "regular",
+        targetType: "all",
+        targetId: null,
+        targetTitle: null
       },
+      collections: []
     });
   }
 };
@@ -56,6 +91,10 @@ export const action = async ({ request }) => {
   const showBelowQty = parseInt(formData.get("showBelowQty") || "10");
   const enabled = formData.get("enabled") === "true";
   const animationStyle = formData.get("animationStyle") || "none";
+  const animationSpeed = formData.get("animationSpeed") || "regular";
+  const targetType = formData.get("targetType") || "all";
+  const targetId = formData.get("targetId") || null;
+  const targetTitle = formData.get("targetTitle") || null;
 
   try {
     // Save to SQLite database
@@ -72,6 +111,10 @@ export const action = async ({ request }) => {
           showBelowQty,
           enabled,
           animationStyle,
+          animationSpeed,
+          targetType,
+          targetId,
+          targetTitle
         },
       });
     } else {
@@ -82,6 +125,10 @@ export const action = async ({ request }) => {
           showBelowQty,
           enabled,
           animationStyle,
+          animationSpeed,
+          targetType,
+          targetId,
+          targetTitle
         },
       });
     }
@@ -103,6 +150,10 @@ export const action = async ({ request }) => {
       showBelowQty,
       enabled,
       animationStyle,
+      animationSpeed,
+      targetType,
+      targetId,
+      targetTitle
     };
 
     const response = await admin.graphql(
@@ -156,7 +207,7 @@ export const action = async ({ request }) => {
 };
 
 export default function Index() {
-  const { settings } = useLoaderData();
+  const { settings, collections } = useLoaderData();
   const actionData = useActionData();
   const [formState, setFormState] = useState(settings);
   const [ReactQuill, setReactQuill] = useState(null);
@@ -164,6 +215,11 @@ export default function Index() {
   const quillRef = useRef(null);
   const [isDirty, setIsDirty] = useState(false);
   const navigation = useNavigation();
+  const [showProductPicker, setShowProductPicker] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const submit = useSubmit();
 
   useEffect(() => {
     // Dynamically import React Quill on the client side
@@ -217,6 +273,52 @@ export default function Index() {
     setFormState((prev) => ({ ...prev, animationSpeed: value[0] }));
     setIsDirty(true);
   }, []);
+
+  const handleTargetTypeChange = useCallback((value) => {
+    setFormState(prev => ({ 
+      ...prev, 
+      targetType: value[0],
+      targetId: null,
+      targetTitle: null 
+    }));
+    setIsDirty(true);
+    
+    if (value[0] === "product") {
+      setShowProductPicker(true);
+    }
+  }, []);
+
+  const handleProductSearch = useCallback(async (term) => {
+    setIsLoading(true);
+    try {
+      const response = await fetch(`/api/products/search?query=${encodeURIComponent(term)}`);
+      const data = await response.json();
+      setProducts(data.products);
+    } catch (error) {
+      console.error("Error searching products:", error);
+    }
+    setIsLoading(false);
+  }, []);
+
+  const handleProductSelect = useCallback((product) => {
+    setFormState(prev => ({
+      ...prev,
+      targetId: product.id,
+      targetTitle: product.title
+    }));
+    setShowProductPicker(false);
+    setIsDirty(true);
+  }, []);
+
+  const handleCollectionSelect = useCallback((collectionId) => {
+    const collection = collections.find(c => c.id === collectionId);
+    setFormState(prev => ({
+      ...prev,
+      targetId: collection.id,
+      targetTitle: collection.title
+    }));
+    setIsDirty(true);
+  }, [collections]);
 
   // Reset dirty state after successful submission
   useEffect(() => {
@@ -303,6 +405,40 @@ export default function Index() {
                     />
                   </>
                 )}
+
+                <ChoiceList
+                  title="Apply Stock Counter To"
+                  choices={[
+                    {label: "All Products", value: "all"},
+                    {label: "Specific Collection", value: "collection"},
+                    {label: "Specific Product", value: "product"}
+                  ]}
+                  selected={[formState.targetType]}
+                  onChange={handleTargetTypeChange}
+                />
+
+                {formState.targetType === "collection" && (
+                  <Select
+                    label="Select Collection"
+                    options={collections.map(collection => ({
+                      label: collection.title,
+                      value: collection.id
+                    }))}
+                    onChange={handleCollectionSelect}
+                    value={formState.targetId || ""}
+                  />
+                )}
+
+                {formState.targetType === "product" && formState.targetTitle && (
+                  <div>
+                    <Text>Selected Product: {formState.targetTitle}</Text>
+                    <Button onClick={() => setShowProductPicker(true)}>Change Product</Button>
+                  </div>
+                )}
+
+                <input type="hidden" name="targetType" value={formState.targetType} />
+                <input type="hidden" name="targetId" value={formState.targetId || ""} />
+                <input type="hidden" name="targetTitle" value={formState.targetTitle || ""} />
 
                 <input 
                   type="hidden" 
@@ -410,6 +546,45 @@ export default function Index() {
           </Card>
         </Layout.Section>
       </Layout>
+
+      {showProductPicker && (
+        <Modal
+          open={showProductPicker}
+          onClose={() => setShowProductPicker(false)}
+          title="Select a Product"
+        >
+          <Modal.Section>
+            <TextField
+              label="Search Products"
+              value={searchTerm}
+              onChange={(value) => {
+                setSearchTerm(value);
+                handleProductSearch(value);
+              }}
+              autoComplete="off"
+            />
+            
+            {isLoading ? (
+              <div style={{textAlign: 'center', padding: '2rem'}}>
+                <Spinner accessibilityLabel="Loading products" size="large" />
+              </div>
+            ) : (
+              <ResourceList
+                items={products}
+                renderItem={(product) => (
+                  <ResourceItem
+                    id={product.id}
+                    name={product.title}
+                    onClick={() => handleProductSelect(product)}
+                  >
+                    <h3>{product.title}</h3>
+                  </ResourceItem>
+                )}
+              />
+            )}
+          </Modal.Section>
+        </Modal>
+      )}
     </Page>
   );
 }
