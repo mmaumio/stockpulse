@@ -2,34 +2,70 @@
 {% assign inventory_quantity = current_variant.inventory_quantity %}
 {% assign app_settings = app.metafields.stockpulse.stock_counter_settings.value %}
 
+{% comment %}Debug information{% endcomment %}
+<!-- DEBUG INFO START -->
+<!-- Settings: {{ app_settings | json }} -->
+<!-- Product ID (raw): {{ product.id }} -->
+<!-- Target ID (raw): {{ app_settings.targetId }} -->
+<!-- Target Type: {{ app_settings.targetType }} -->
+<!-- Is Enabled: {{ app_settings.enabled }} -->
+<!-- Product Collections: -->
+{% for collection in product.collections %}
+<!-- Collection ID (raw): {{ collection.id }} -->
+{% endfor %}
+<!-- DEBUG INFO END -->
+
 {% assign should_show = false %}
-{% if app_settings.targetType == 'all' %}
-  {% assign should_show = true %}
-{% elsif app_settings.targetType == 'collection' %}
-  {% for collection in product.collections %}
-    {% if collection.id == app_settings.targetId %}
-      {% assign should_show = true %}
-      {% break %}
-    {% endif %}
-  {% endfor %}
-{% elsif app_settings.targetType == 'product' %}
-  {% if product.id == app_settings.targetId %}
+{% if app_settings.enabled %}
+  {% if app_settings.targetType == 'all' %}
     {% assign should_show = true %}
+    <!-- Debug: Showing for all products -->
+  {% elsif app_settings.targetType == 'collection' %}
+    {% assign target_id_full = app_settings.targetId | append: '' %}
+    {% assign target_id = target_id_full | split: '/' | last %}
+    <!-- Debug: Extracted collection target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
+    {% for collection in product.collections %}
+      {% assign collection_id = collection.id | append: '' %}
+      <!-- Debug: Comparing collection_id ({{ collection_id }}) with target_id ({{ target_id }}) -->
+      {% if collection_id == target_id %}
+        {% assign should_show = true %}
+        <!-- Debug: Collection match found - showing counter -->
+        {% break %}
+      {% endif %}
+    {% endfor %}
+    {% unless should_show %}
+      <!-- Debug: No collection match found - hiding counter -->
+    {% endunless %}
+  {% elsif app_settings.targetType == 'product' %}
+    {% assign product_id = product.id | append: '' %}
+    {% assign target_id_full = app_settings.targetId | append: '' %}
+    {% assign target_id = target_id_full | split: '/' | last %}
+    <!-- Debug: Extracted product target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
+    <!-- Debug: Comparing product_id ({{ product_id }}) with extracted target_id ({{ target_id }}) -->
+    {% if product_id == target_id %}
+      {% assign should_show = true %}
+      <!-- Debug: Product match found - showing counter -->
+    {% else %}
+      <!-- Debug: No product match - hiding counter -->
+    {% endif %}
   {% endif %}
+{% else %}
+  <!-- Debug: Counter disabled in settings -->
 {% endif %}
 
 {% if should_show %}
-  <div class="stock-counter {% if app_settings.animationStyle != 'none' %}animate-{{ app_settings.animationStyle }} speed-{{ app_settings.animationSpeed | default: 'regular' }}{% endif %}">
-    {% if app_settings != blank %}
-      {% if inventory_quantity > 0 %}
-        {% assign message = app_settings.templateText %}
-        {% assign message = message | replace: "{{variant_quantity}}", inventory_quantity %}
-        <p class="stock-counter__text">{{ message }}</p>
-      {% else %}
-        <p class="stock-counter__text">Out of stock</p>
-      {% endif %}
+  <div 
+    class="stock-counter {% if app_settings.animationStyle != 'none' %}animate-{{ app_settings.animationStyle }} speed-{{ app_settings.animationSpeed | default: 'regular' }}{% endif %}"
+    data-product-id="{{ product.id }}"
+    data-variant-id="{{ current_variant.id }}"
+    data-threshold="{{ app_settings.showBelowQty }}"
+  >
+    {% if inventory_quantity > 0 %}
+      {% assign message = app_settings.templateText %}
+      {% assign message = message | replace: "{{variant_quantity}}", inventory_quantity %}
+      <p class="stock-counter__text">{{ message }}</p>
     {% else %}
-      <p class="stock-counter__text">Only {{ inventory_quantity }} remaining</p>
+      <p class="stock-counter__text">Out of stock</p>
     {% endif %}
   </div>
 
