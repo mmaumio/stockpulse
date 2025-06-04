@@ -61,6 +61,11 @@
     data-threshold="{{ app_settings.showBelowQty }}"
   >
     {% if inventory_quantity > 0 %}
+      <div class="urgency-indicator">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+          <circle cx="12" cy="12" r="10" class="urgency-circle" />
+        </svg>
+      </div>
       {% assign message = app_settings.templateText %}
       {% assign message = message | replace: "{{variant_quantity}}", inventory_quantity %}
       <p class="stock-counter__text">{{ message }}</p>
@@ -72,10 +77,25 @@
   <style>
     .stock-counter {
       margin: 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .stock-counter__text {
       display: inline-block;
       margin: 0;
+    }
+
+    .urgency-indicator {
+      display: inline-flex;
+      align-items: center;
+      color: #ef4444;
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    .urgency-circle {
+      fill: currentColor;
+      opacity: 0.8;
     }
 
     /* Animation Speeds */
@@ -102,9 +122,9 @@
     }
 
     @keyframes pulse {
-      0% {transform: scale(1);}
-      50% {transform: scale(1.1);}
-      100% {transform: scale(1);}
+      0% {transform: scale(1); opacity: 0.8;}
+      50% {transform: scale(1.2); opacity: 1;}
+      100% {transform: scale(1); opacity: 0.8;}
     }
 
     @keyframes swing {

@@ -15,6 +15,8 @@ import {
   ResourceItem,
   Modal,
   Spinner,
+  Frame,
+  Loading,
 } from "@shopify/polaris";
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation, useSubmit } from "@remix-run/react";
@@ -336,10 +338,136 @@ export default function Index() {
     }
   };
 
+  const PreviewPanel = () => {
+    const getPreviewContent = () => {
+      const content = formState.templateText
+        .replace(/{{variant_quantity}}/g, "5")
+        .replace(/\[quantity\]/g, "5");
+      return { __html: content };
+    };
+
+    return (
+      <div style={{ 
+        padding: "20px", 
+        backgroundColor: "#f6f6f7", 
+        borderRadius: "8px",
+        position: "sticky",
+        top: "20px",
+        maxHeight: "calc(100vh - 40px)",
+        overflowY: "auto"
+      }}>
+        <Text variant="headingMd" as="h3">Live Preview</Text>
+        <Card>
+          <div style={{ padding: "16px" }}>
+            <div 
+              className={`stock-counter ${formState.animationStyle !== 'none' ? `animate-${formState.animationStyle} speed-${formState.animationSpeed}` : ''}`}
+              style={{ margin: "10px 0", display: "flex", alignItems: "center", gap: "8px" }}
+            >
+              <div className="urgency-indicator">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                  <circle cx="12" cy="12" r="10" className="urgency-circle" />
+                </svg>
+              </div>
+              <div 
+                style={{ display: "inline-block", margin: 0 }}
+                dangerouslySetInnerHTML={getPreviewContent()}
+              />
+            </div>
+          </div>
+        </Card>
+
+        <div style={{ marginTop: "20px" }}>
+          <Text variant="bodyMd" as="p" color="subdued">
+            This is how your stock counter will appear on your product pages.
+            The preview shows the counter with a sample quantity of 5.
+          </Text>
+        </div>
+
+        <style>{`
+          .stock-counter {
+            margin: 10px 0;
+          }
+          .stock-counter p {
+            margin: 0;
+            display: inline-block;
+          }
+          .stock-counter strong {
+            font-weight: bold;
+          }
+          .stock-counter em {
+            font-style: italic;
+          }
+          .stock-counter u {
+            text-decoration: underline;
+          }
+          
+          .urgency-indicator {
+            display: inline-flex;
+            align-items: center;
+            color: #ef4444;
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+          }
+
+          .urgency-circle {
+            fill: currentColor;
+            opacity: 0.8;
+          }
+          
+          @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-20px);}
+            60% {transform: translateY(-10px);}
+          }
+
+          @keyframes flash {
+            0%, 50%, 100% {opacity: 1;}
+            25%, 75% {opacity: 0;}
+          }
+
+          @keyframes pulse {
+            0% {transform: scale(1); opacity: 0.8;}
+            50% {transform: scale(1.2); opacity: 1;}
+            100% {transform: scale(1); opacity: 0.8;}
+          }
+
+          @keyframes swing {
+            20% {transform: rotate(15deg);}
+            40% {transform: rotate(-10deg);}
+            60% {transform: rotate(5deg);}
+            80% {transform: rotate(-5deg);}
+            100% {transform: rotate(0deg);}
+          }
+
+          @keyframes heartBeat {
+            0% {transform: scale(1);}
+            14% {transform: scale(1.3);}
+            28% {transform: scale(1);}
+            42% {transform: scale(1.3);}
+            70% {transform: scale(1);}
+          }
+
+          .animate-bounce { animation: bounce 2s infinite; }
+          .animate-flash { animation: flash 2s infinite; }
+          .animate-pulse { animation: pulse 2s infinite; }
+          .animate-swing { 
+            transform-origin: top center;
+            animation: swing 2s infinite;
+          }
+          .animate-heartBeat { animation: heartBeat 2s infinite; }
+
+          .speed-slow { animation-duration: 3s !important; }
+          .speed-regular { animation-duration: 2s !important; }
+          .speed-fast { animation-duration: 1s !important; }
+        `}</style>
+      </div>
+    );
+  };
+
   return (
     <Page
       title="Stock Counter"
       subtitle="Configure how stock levels appear on your product pages"
+      fullWidth
     >
       <Layout>
         <Layout.Section>
@@ -353,7 +481,7 @@ export default function Index() {
             </Banner>
           )}
 
-          <Card sectioned>
+          <Card>
             <Form method="POST" {...(isDirty && { 'data-dirty': true })} data-save-bar>
               <FormLayout>
                 <Select
@@ -367,84 +495,6 @@ export default function Index() {
                   onChange={handleEnabledChange}
                 />
 
-                <ChoiceList
-                  title="Animation Style"
-                  choices={[
-                    {label: "None", value: "none"},
-                    {label: "Bounce", value: "bounce"},
-                    {label: "Flash", value: "flash"},
-                    {label: "Pulse", value: "pulse"},
-                    {label: "Swing", value: "swing"},
-                    {label: "Heart Beat", value: "heartBeat"}
-                  ]}
-                  selected={[formState.animationStyle || 'none']}
-                  onChange={handleAnimationStyleChange}
-                />
-                <input 
-                  type="hidden" 
-                  name="animationStyle" 
-                  value={formState.animationStyle || 'none'} 
-                />
-
-                {formState.animationStyle !== 'none' && (
-                  <>
-                    <ChoiceList
-                      title="Animation Speed"
-                      choices={[
-                        {label: "Slow", value: "slow"},
-                        {label: "Regular", value: "regular"},
-                        {label: "Fast", value: "fast"}
-                      ]}
-                      selected={[formState.animationSpeed || 'regular']}
-                      onChange={handleAnimationSpeedChange}
-                    />
-                    <input 
-                      type="hidden" 
-                      name="animationSpeed" 
-                      value={formState.animationSpeed || 'regular'} 
-                    />
-                  </>
-                )}
-
-                <ChoiceList
-                  title="Apply Stock Counter To"
-                  choices={[
-                    {label: "All Products", value: "all"},
-                    {label: "Specific Collection", value: "collection"},
-                    {label: "Specific Product", value: "product"}
-                  ]}
-                  selected={[formState.targetType]}
-                  onChange={handleTargetTypeChange}
-                />
-
-                {formState.targetType === "collection" && (
-                  <Select
-                    label="Select Collection"
-                    options={collections.map(collection => ({
-                      label: collection.title,
-                      value: collection.id
-                    }))}
-                    onChange={handleCollectionSelect}
-                    value={formState.targetId || ""}
-                  />
-                )}
-
-                {formState.targetType === "product" && formState.targetTitle && (
-                  <div>
-                    <Text>Selected Product: {formState.targetTitle}</Text>
-                    <Button onClick={() => setShowProductPicker(true)}>Change Product</Button>
-                  </div>
-                )}
-
-                <input type="hidden" name="targetType" value={formState.targetType} />
-                <input type="hidden" name="targetId" value={formState.targetId || ""} />
-                <input type="hidden" name="targetTitle" value={formState.targetTitle || ""} />
-
-                <input 
-                  type="hidden" 
-                  name="templateText" 
-                  value={formState.templateText} 
-                />
                 <Text as="h2">Template Text</Text>
                 <div style={{ marginTop: '4px' }}>
                   {ReactQuill ? (
@@ -500,8 +550,14 @@ export default function Index() {
                   )}
                 </div>
                 <Text as="p" variant="bodyMd" color="subdued">
-                  Use [variant_quantity] to show the current stock level
+                  Use variant_quantity to show the current stock level
                 </Text>
+
+                <input 
+                  type="hidden" 
+                  name="templateText" 
+                  value={formState.templateText} 
+                />
 
                 <TextField
                   label="Show Below Quantity"
@@ -512,38 +568,103 @@ export default function Index() {
                   helpText="Show stock counter when quantity is below this number"
                   autoComplete="off"
                 />
+
+                <ChoiceList
+                  title="Animation Style"
+                  choices={[
+                    {label: "None", value: "none"},
+                    {label: "Bounce", value: "bounce"},
+                    {label: "Flash", value: "flash"},
+                    {label: "Pulse", value: "pulse"},
+                    {label: "Swing", value: "swing"},
+                    {label: "Heart Beat", value: "heartBeat"}
+                  ]}
+                  selected={[formState.animationStyle]}
+                  onChange={handleAnimationStyleChange}
+                />
+                <input 
+                  type="hidden" 
+                  name="animationStyle" 
+                  value={formState.animationStyle} 
+                />
+
+                {formState.animationStyle !== 'none' && (
+                  <>
+                    <ChoiceList
+                      title="Animation Speed"
+                      choices={[
+                        {label: "Slow", value: "slow"},
+                        {label: "Regular", value: "regular"},
+                        {label: "Fast", value: "fast"}
+                      ]}
+                      selected={[formState.animationSpeed]}
+                      onChange={handleAnimationSpeedChange}
+                    />
+                    <input 
+                      type="hidden" 
+                      name="animationSpeed" 
+                      value={formState.animationSpeed} 
+                    />
+                  </>
+                )}
+
+                <ChoiceList
+                  title="Apply Stock Counter To"
+                  choices={[
+                    {label: "All Products", value: "all"},
+                    {label: "Specific Collection", value: "collection"},
+                    {label: "Specific Product", value: "product"}
+                  ]}
+                  selected={[formState.targetType]}
+                  onChange={handleTargetTypeChange}
+                />
+                <input 
+                  type="hidden" 
+                  name="targetType" 
+                  value={formState.targetType} 
+                />
+
+                {formState.targetType === "collection" && (
+                  <Select
+                    label="Select Collection"
+                    options={collections.map(collection => ({
+                      label: collection.title,
+                      value: collection.id
+                    }))}
+                    onChange={handleCollectionSelect}
+                    value={formState.targetId || ""}
+                    name="targetId"
+                  />
+                )}
+
+                {formState.targetType === "product" && (
+                  <div>
+                    <Button
+                      onClick={() => {
+                        // Product picker logic will be implemented here
+                      }}
+                    >
+                      Select Product
+                    </Button>
+                    {formState.targetTitle && (
+                      <Text as="p" variant="bodyMd">
+                        Selected: {formState.targetTitle}
+                      </Text>
+                    )}
+                    <input 
+                      type="hidden" 
+                      name="targetId" 
+                      value={formState.targetId || ""} 
+                    />
+                  </div>
+                )}
               </FormLayout>
             </Form>
           </Card>
+        </Layout.Section>
 
-          <Card sectioned>
-            <Text variant="headingMd" as="h2">
-              How to Add the Stock Counter
-            </Text>
-            <Text as="p">
-              To add the stock counter to your product pages:
-            </Text>
-            <div style={{ marginTop: "1rem" }}>
-              <Text as="p" variant="bodyMd">
-                1. Go to your theme customizer (Online Store {'>'} Themes {'>'} Customize)
-              </Text>
-              <Text as="p" variant="bodyMd">
-                2. Navigate to any product page
-              </Text>
-              <Text as="p" variant="bodyMd">
-                3. Click "Add block" in the section where you want the stock counter to appear
-              </Text>
-              <Text as="p" variant="bodyMd">
-                4. Select "Stock Counter" from the list of available blocks
-              </Text>
-              <Text as="p" variant="bodyMd">
-                5. Customize the appearance using the block settings
-              </Text>
-              <Text as="p" variant="bodyMd">
-                6. Click "Save" to apply your changes
-              </Text>
-            </div>
-          </Card>
+        <Layout.Section variant="oneThird">
+          <PreviewPanel />
         </Layout.Section>
       </Layout>
 
