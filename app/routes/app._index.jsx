@@ -238,6 +238,15 @@ export default function Index() {
   const [isLoading, setIsLoading] = useState(false);
   const submit = useSubmit();
 
+  // Add state for global options
+  const [globalOptions, setGlobalOptions] = useState({
+    animationStyle: "none",
+    animationSpeed: "regular",
+    targetType: "all",
+    targetId: null,
+    targetTitle: null
+  });
+
   // Add state for 4 stock counter boxes, with icon and default stockLevel for box 1 and 2
   const [stockBoxes, setStockBoxes] = useState([
     { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
@@ -245,20 +254,22 @@ export default function Index() {
     { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
     { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
   ]);
-  const [showIconPicker, setShowIconPicker] = useState([false, false, false, false]);
+  // Icon options for dropdown
+  const iconOptions = [
+    { label: 'Stop', value: '🛑' },
+    { label: 'Warning', value: '⚠️' },
+    { label: 'Hourglass', value: '⏳' },
+    { label: 'Fire', value: '🔥' },
+    { label: 'Bell', value: '🔔' },
+    { label: 'Star', value: '⭐' },
+    { label: 'Check', value: '✅' },
+    { label: 'Cross', value: '❌' },
+    { label: 'Info', value: 'ℹ️' },
+    { label: 'Gift', value: '🎁' },
+  ];
 
   const handleBoxChange = (idx, field, value) => {
     setStockBoxes(prev => prev.map((box, i) => i === idx ? { ...box, [field]: value } : box));
-    setIsDirty(true);
-  };
-
-  const handleIconPickerToggle = (idx) => {
-    setShowIconPicker(prev => prev.map((show, i) => i === idx ? !show : show));
-  };
-
-  const handleIconSelect = (idx, emoji) => {
-    setStockBoxes(prev => prev.map((box, i) => i === idx ? { ...box, icon: emoji.native } : box));
-    setShowIconPicker(prev => prev.map((show, i) => i === idx ? false : show));
     setIsDirty(true);
   };
 
@@ -281,17 +292,17 @@ export default function Index() {
   }, []);
 
   const handleAnimationStyleChange = useCallback((value) => {
-    setFormState((prev) => ({ ...prev, animationStyle: value[0] }));
+    setGlobalOptions((prev) => ({ ...prev, animationStyle: value[0] }));
     setIsDirty(true);
   }, []);
 
   const handleAnimationSpeedChange = useCallback((value) => {
-    setFormState((prev) => ({ ...prev, animationSpeed: value[0] }));
+    setGlobalOptions((prev) => ({ ...prev, animationSpeed: value[0] }));
     setIsDirty(true);
   }, []);
 
   const handleTargetTypeChange = useCallback((value) => {
-    setFormState(prev => ({ 
+    setGlobalOptions(prev => ({ 
       ...prev, 
       targetType: value[0],
       targetId: null,
@@ -317,7 +328,7 @@ export default function Index() {
   }, []);
 
   const handleProductSelect = useCallback((product) => {
-    setFormState(prev => ({
+    setGlobalOptions(prev => ({
       ...prev,
       targetId: product.id,
       targetTitle: product.title
@@ -328,7 +339,7 @@ export default function Index() {
 
   const handleCollectionSelect = useCallback((collectionId) => {
     const collection = collections.find(c => c.id === collectionId);
-    setFormState(prev => ({
+    setGlobalOptions(prev => ({
       ...prev,
       targetId: collection.id,
       targetTitle: collection.title
@@ -381,7 +392,7 @@ export default function Index() {
                 }}
               >
                 <span style={{ fontSize: '1.5em', marginRight: 4 }}>{box.icon}</span>
-                <div className="urgency-indicator" style={{ color: box.iconColor }}>
+                <div className={`urgency-indicator${globalOptions.animationStyle !== 'none' ? ` animate-${globalOptions.animationStyle} speed-${globalOptions.animationSpeed}` : ''}`} style={{ color: box.iconColor }}>
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
                     <circle cx="12" cy="12" r="10" className="urgency-circle" />
                   </svg>
@@ -429,6 +440,17 @@ export default function Index() {
             50% {transform: scale(1.2); opacity: 1;}
             100% {transform: scale(1); opacity: 0.8;}
           }
+          .animate-bounce { animation: bounce 2s infinite; }
+          .animate-flash { animation: flash 2s infinite; }
+          .animate-pulse { animation: pulse 2s infinite; }
+          .animate-swing { 
+            transform-origin: top center;
+            animation: swing 2s infinite;
+          }
+          .animate-heartBeat { animation: heartBeat 2s infinite; }
+          .speed-slow { animation-duration: 3s !important; }
+          .speed-regular { animation-duration: 2s !important; }
+          .speed-fast { animation-duration: 1s !important; }
         `}</style>
       </div>
     );
@@ -452,6 +474,75 @@ export default function Index() {
             </Banner>
           )}
 
+          {/* Global Options Row */}
+          <Card sectioned>
+            <FormLayout>
+              <ChoiceList
+                title="Animation Style"
+                choices={[
+                  {label: "None", value: "none"},
+                  {label: "Bounce", value: "bounce"},
+                  {label: "Flash", value: "flash"},
+                  {label: "Pulse", value: "pulse"},
+                  {label: "Swing", value: "swing"},
+                  {label: "Heart Beat", value: "heartBeat"}
+                ]}
+                selected={[globalOptions.animationStyle]}
+                onChange={handleAnimationStyleChange}
+              />
+              {globalOptions.animationStyle !== 'none' && (
+                <ChoiceList
+                  title="Animation Speed"
+                  choices={[
+                    {label: "Slow", value: "slow"},
+                    {label: "Regular", value: "regular"},
+                    {label: "Fast", value: "fast"}
+                  ]}
+                  selected={[globalOptions.animationSpeed]}
+                  onChange={handleAnimationSpeedChange}
+                />
+              )}
+              <ChoiceList
+                title="Apply Stock Counter To"
+                choices={[
+                  {label: "All Products", value: "all"},
+                  {label: "Specific Collection", value: "collection"},
+                  {label: "Specific Product", value: "product"}
+                ]}
+                selected={[globalOptions.targetType]}
+                onChange={handleTargetTypeChange}
+              />
+              {globalOptions.targetType === "collection" && (
+                <Select
+                  label="Select Collection"
+                  options={collections.map(collection => ({
+                    label: collection.title,
+                    value: collection.id
+                  }))}
+                  onChange={handleCollectionSelect}
+                  value={globalOptions.targetId || ""}
+                  name="targetId"
+                />
+              )}
+              {globalOptions.targetType === "product" && (
+                <div>
+                  <Button
+                    onClick={() => {
+                      setShowProductPicker(true);
+                    }}
+                  >
+                    Select Product
+                  </Button>
+                  {globalOptions.targetTitle && (
+                    <Text as="p" variant="bodyMd">
+                      Selected: {globalOptions.targetTitle}
+                    </Text>
+                  )}
+                </div>
+              )}
+            </FormLayout>
+          </Card>
+
           {/* Four Polaris Boxes for Stock Counter Configurations */}
           <InlineGrid columns={2} gap="400">
             {[0, 1, 2, 3].map((idx) => (
@@ -463,17 +554,12 @@ export default function Index() {
                     checked={stockBoxes[idx].enabled}
                     onChange={val => handleBoxChange(idx, 'enabled', val)}
                   />
-                  {/* Icon Picker */}
-                  <div style={{ marginBottom: 8 }}>
-                    <Button size="slim" onClick={() => handleIconPickerToggle(idx)}>
-                      {stockBoxes[idx].icon ? `Icon: ${stockBoxes[idx].icon}` : 'Pick Icon'}
-                    </Button>
-                    {showIconPicker[idx] && (
-                      <div style={{ position: 'absolute', zIndex: 1000 }}>
-                        <Picker data={data} onEmojiSelect={emoji => handleIconSelect(idx, emoji)} theme="light" set="native" />
-                      </div>
-                    )}
-                  </div>
+                  <Select
+                    label="Icon"
+                    options={iconOptions.map(opt => ({ label: `${opt.label} ${opt.value}`, value: opt.value }))}
+                    value={stockBoxes[idx].icon}
+                    onChange={val => handleBoxChange(idx, 'icon', val)}
+                  />
                   <TextField
                     label={idx === 0 ? "Stock Level (fixed)" : idx === 1 ? "Stock Level (fixed)" : "Stock Level"}
                     type="number"
