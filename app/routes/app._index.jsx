@@ -1,6 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import Polaris from "@shopify/polaris";
-const {
+import {
   Page,
   Layout,
   Card,
@@ -21,13 +20,13 @@ const {
   ColorPicker,
   InlineGrid,
   Checkbox
-} = Polaris;
+} from "@shopify/polaris";
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation, useSubmit } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
-import data from '@emoji-mart/data';
-import Picker from '@emoji-mart/react';
+import { useAppBridge } from "@shopify/app-bridge-react";
+import { ContextualSaveBarAction } from "@shopify/app-bridge";
 
 export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
@@ -231,13 +230,8 @@ export default function Index() {
   // const quillRef = useRef(null);
   // Remove templateText from state management
   const [isDirty, setIsDirty] = useState(false);
-  const navigation = useNavigation();
-  const [showProductPicker, setShowProductPicker] = useState(false);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [products, setProducts] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const submit = useSubmit();
-
+  const app = useAppBridge();
+  const formRef = useRef();
   // Add state for global options
   const [globalOptions, setGlobalOptions] = useState({
     animationStyle: "none",
@@ -254,6 +248,55 @@ export default function Index() {
     { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
     { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
   ]);
+  // Store initial values for reset - moved after state declarations
+  const initialBoxesRef = useRef(stockBoxes);
+  const initialGlobalOptionsRef = useRef(globalOptions);
+
+  const handleSave = () => {
+    console.log("Saving");
+    if (formRef.current) {
+      formRef.current.requestSubmit();
+    }
+    setIsDirty(false);
+  };
+
+  const handleDiscard = () => {
+    console.log("Discarding");
+    setStockBoxes(initialBoxesRef.current);
+    setGlobalOptions(initialGlobalOptionsRef.current);
+    setIsDirty(false);
+  };
+
+  // App Bridge Contextual Save Bar logic
+  useEffect(() => {
+    console.log('Save bar effect triggered:', { isDirty, app: !!app });
+    
+    if (isDirty && app) {
+      console.log('Showing save bar');
+      app.dispatch(
+        ContextualSaveBarAction.SHOW,
+        {
+          message: "Unsaved changes",
+          saveAction: {
+            onAction: handleSave,
+          },
+          discardAction: {
+            onAction: handleDiscard,
+          },
+        }
+      );
+    } else if (app) {
+      console.log('Hiding save bar');
+      app.dispatch(ContextualSaveBarAction.HIDE);
+    }
+  }, [isDirty, app]);
+
+  const navigation = useNavigation();
+  const [showProductPicker, setShowProductPicker] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const submit = useSubmit();
   // Icon options for dropdown
   const iconOptions = [
     { label: 'Stop', value: '🛑' },
@@ -269,8 +312,10 @@ export default function Index() {
   ];
 
   const handleBoxChange = (idx, field, value) => {
+    console.log('handleBoxChange called:', { idx, field, value });
     setStockBoxes(prev => prev.map((box, i) => i === idx ? { ...box, [field]: value } : box));
     setIsDirty(true);
+    console.log('isDirty set to true');
   };
 
   // Remove useEffect for ReactQuill
@@ -544,56 +589,58 @@ export default function Index() {
           </Card>
 
           {/* Four Polaris Boxes for Stock Counter Configurations */}
-          <InlineGrid columns={2} gap="400">
-            {[0, 1, 2, 3].map((idx) => (
-              <Card key={idx} sectioned>
-                <Text variant="headingMd" as="h3">Stock Counter Box {idx + 1}</Text>
-                <FormLayout>
-                  <Checkbox
-                    label="Enabled"
-                    checked={stockBoxes[idx].enabled}
-                    onChange={val => handleBoxChange(idx, 'enabled', val)}
-                  />
-                  <Select
-                    label="Icon"
-                    options={iconOptions.map(opt => ({ label: `${opt.label} ${opt.value}`, value: opt.value }))}
-                    value={stockBoxes[idx].icon}
-                    onChange={val => handleBoxChange(idx, 'icon', val)}
-                  />
-                  <TextField
-                    label={idx === 0 ? "Stock Level (fixed)" : idx === 1 ? "Stock Level (fixed)" : "Stock Level"}
-                    type="number"
-                    value={stockBoxes[idx].stockLevel.toString()}
-                    onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                    disabled={idx === 0 || idx === 1}
-                  />
-                  <TextField
-                    label={idx === 0 ? "Message when out of stock." : idx === 1 ? "Message when stock = 1" : "Stock Message"}
-                    value={stockBoxes[idx].stockMessage}
-                    onChange={val => handleBoxChange(idx, 'stockMessage', val)}
-                  />
-                  <TextField
-                    label="Icon Color"
-                    type="color"
-                    value={stockBoxes[idx].iconColor}
-                    onChange={val => handleBoxChange(idx, 'iconColor', val)}
-                  />
-                  <TextField
-                    label="Text Color"
-                    type="color"
-                    value={stockBoxes[idx].textColor}
-                    onChange={val => handleBoxChange(idx, 'textColor', val)}
-                  />
-                  <Select
-                    label="Text Size"
-                    options={textSizeOptions}
-                    value={stockBoxes[idx].textSize}
-                    onChange={val => handleBoxChange(idx, 'textSize', val)}
-                  />
-                </FormLayout>
-              </Card>
-            ))}
-          </InlineGrid>
+          <form ref={formRef} method="POST">
+            <InlineGrid columns={2} gap="400">
+              {[0, 1, 2, 3].map((idx) => (
+                <Card key={idx} sectioned>
+                  <Text variant="headingMd" as="h3">Stock Counter Box {idx + 1}</Text>
+                  <FormLayout>
+                    <Checkbox
+                      label="Enabled"
+                      checked={stockBoxes[idx].enabled}
+                      onChange={val => handleBoxChange(idx, 'enabled', val)}
+                    />
+                    <Select
+                      label="Icon"
+                      options={iconOptions.map(opt => ({ label: `${opt.label} ${opt.value}`, value: opt.value }))}
+                      value={stockBoxes[idx].icon}
+                      onChange={val => handleBoxChange(idx, 'icon', val)}
+                    />
+                    <TextField
+                      label={idx === 0 ? "Stock Level (fixed)" : idx === 1 ? "Stock Level (fixed)" : "Stock Level"}
+                      type="number"
+                      value={stockBoxes[idx].stockLevel.toString()}
+                      onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                      disabled={idx === 0 || idx === 1}
+                    />
+                    <TextField
+                      label={idx === 0 ? "Message when out of stock." : idx === 1 ? "Message when stock = 1" : "Stock Message"}
+                      value={stockBoxes[idx].stockMessage}
+                      onChange={val => handleBoxChange(idx, 'stockMessage', val)}
+                    />
+                    <TextField
+                      label="Icon Color"
+                      type="color"
+                      value={stockBoxes[idx].iconColor}
+                      onChange={val => handleBoxChange(idx, 'iconColor', val)}
+                    />
+                    <TextField
+                      label="Text Color"
+                      type="color"
+                      value={stockBoxes[idx].textColor}
+                      onChange={val => handleBoxChange(idx, 'textColor', val)}
+                    />
+                    <Select
+                      label="Text Size"
+                      options={textSizeOptions}
+                      value={stockBoxes[idx].textSize}
+                      onChange={val => handleBoxChange(idx, 'textSize', val)}
+                    />
+                  </FormLayout>
+                </Card>
+              ))}
+            </InlineGrid>
+          </form>
 
           {/* Existing form and logic below will be replaced/updated in next steps */}
           {/* <Card> ... */}
