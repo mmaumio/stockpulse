@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "0248a7ca81b827df5b09c31c2936c10b"
-application_url = "https://government-signature-software-tiles.trycloudflare.com"
+application_url = "https://uncertainty-uni-fine-short.trycloudflare.com"
 embedded = true
 name = "StockPulse"
 handle = "stockpulse-2"
@@ -27,9 +27,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://government-signature-software-tiles.trycloudflare.com/auth/callback",
-  "https://government-signature-software-tiles.trycloudflare.com/auth/shopify/callback",
-  "https://government-signature-software-tiles.trycloudflare.com/api/auth/callback"
+  "https://uncertainty-uni-fine-short.trycloudflare.com/auth/callback",
+  "https://uncertainty-uni-fine-short.trycloudflare.com/auth/shopify/callback",
+  "https://uncertainty-uni-fine-short.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]
