@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import {
+import Polaris from "@shopify/polaris";
+const {
   Page,
   Layout,
   Card,
@@ -17,7 +18,10 @@ import {
   Spinner,
   Frame,
   Loading,
-} from "@shopify/polaris";
+  ColorPicker,
+  InlineGrid,
+  Checkbox
+} = Polaris;
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation, useSubmit } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
@@ -53,7 +57,6 @@ export const loader = async ({ request }) => {
     }));
 
     const defaultSettings = {
-      templateText: "Only [quantity] remaining",
       showBelowQty: 10,
       enabled: true,
       animationStyle: "none",
@@ -71,7 +74,6 @@ export const loader = async ({ request }) => {
     console.error("Error loading settings:", error);
     return json({
       settings: {
-        templateText: "Only [quantity] remaining",
         showBelowQty: 10,
         enabled: true,
         animationStyle: "none",
@@ -89,7 +91,6 @@ export const action = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
   const formData = await request.formData();
 
-  const templateText = formData.get("templateText") || "Only [quantity] remaining";
   const showBelowQty = parseInt(formData.get("showBelowQty") || "10");
   const enabled = formData.get("enabled") === "true";
   const animationStyle = formData.get("animationStyle") || "none";
@@ -109,7 +110,6 @@ export const action = async ({ request }) => {
       dbResult = await prisma.stockCounterSettings.update({
         where: { id: existingSettings.id },
         data: {
-          templateText,
           showBelowQty,
           enabled,
           animationStyle,
@@ -123,7 +123,6 @@ export const action = async ({ request }) => {
       dbResult = await prisma.stockCounterSettings.create({
         data: {
           shop: session.shop,
-          templateText,
           showBelowQty,
           enabled,
           animationStyle,
@@ -148,7 +147,6 @@ export const action = async ({ request }) => {
 
     // Save to Shopify metafields
     const metafieldValue = {
-      templateText,
       showBelowQty,
       enabled,
       animationStyle,
@@ -208,13 +206,30 @@ export const action = async ({ request }) => {
   }
 };
 
+const defaultBox = {
+  enabled: true,
+  stockLevel: 10,
+  stockMessage: "Only [quantity] left!",
+  iconColor: "#ef4444",
+  textColor: "#222222",
+  textSize: "medium",
+};
+
+const textSizeOptions = [
+  { label: "Small", value: "small" },
+  { label: "Medium", value: "medium" },
+  { label: "Large", value: "large" },
+];
+
 export default function Index() {
   const { settings, collections } = useLoaderData();
   const actionData = useActionData();
   const [formState, setFormState] = useState(settings);
-  const [ReactQuill, setReactQuill] = useState(null);
-  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  const quillRef = useRef(null);
+  // Remove ReactQuill and emoji picker state
+  // const [ReactQuill, setReactQuill] = useState(null);
+  // const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  // const quillRef = useRef(null);
+  // Remove templateText from state management
   const [isDirty, setIsDirty] = useState(false);
   const navigation = useNavigation();
   const [showProductPicker, setShowProductPicker] = useState(false);
@@ -223,39 +238,38 @@ export default function Index() {
   const [isLoading, setIsLoading] = useState(false);
   const submit = useSubmit();
 
-  useEffect(() => {
-    // Dynamically import React Quill on the client side
-    import('react-quill').then((module) => {
-      setReactQuill(() => module.default);
-    });
-  }, []);
+  // Add state for 4 stock counter boxes, with icon and default stockLevel for box 1 and 2
+  const [stockBoxes, setStockBoxes] = useState([
+    { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+    { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+    { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+    { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+  ]);
+  const [showIconPicker, setShowIconPicker] = useState([false, false, false, false]);
 
-  const modules = {
-    toolbar: {
-      container: [
-        [{ 'header': [1, 2, 3, false] }],
-        [{ 'size': ['small', false, 'large', 'huge'] }],
-        ['bold', 'italic', 'underline'],
-        [{ 'color': [] }],
-        ['link'],
-        ['clean']
-      ],
-    }
+  const handleBoxChange = (idx, field, value) => {
+    setStockBoxes(prev => prev.map((box, i) => i === idx ? { ...box, [field]: value } : box));
+    setIsDirty(true);
   };
 
-  const formats = [
-    'header',
-    'size',
-    'bold', 'italic', 'underline',
-    'color',
-    'link'
-  ];
+  const handleIconPickerToggle = (idx) => {
+    setShowIconPicker(prev => prev.map((show, i) => i === idx ? !show : show));
+  };
 
-  const handleTextChange = useCallback((value) => {
-    setFormState((prev) => ({ ...prev, templateText: value }));
+  const handleIconSelect = (idx, emoji) => {
+    setStockBoxes(prev => prev.map((box, i) => i === idx ? { ...box, icon: emoji.native } : box));
+    setShowIconPicker(prev => prev.map((show, i) => i === idx ? false : show));
     setIsDirty(true);
-  }, []);
+  };
 
+  // Remove useEffect for ReactQuill
+  // useEffect(() => {
+  //   import('react-quill').then((module) => {
+  //     setReactQuill(() => module.default);
+  //   });
+  // }, []);
+
+  // Remove modules, formats, handleTextChange, handleEmojiSelect
   const handleQtyChange = useCallback((value) => {
     setFormState((prev) => ({ ...prev, showBelowQty: parseInt(value) || 0 }));
     setIsDirty(true);
@@ -329,23 +343,17 @@ export default function Index() {
     }
   }, [actionData]);
 
-  const handleEmojiSelect = (emoji) => {
-    if (quillRef.current) {
-      const editor = quillRef.current.getEditor();
-      const range = editor.getSelection(true);
-      editor.insertText(range.index, emoji.native);
-      setShowEmojiPicker(false);
-    }
-  };
+  // Remove Template Text UI section
+  // <Text as="h2">Template Text</Text>
+  // ...
+  // {ReactQuill ? ... : ...}
+  // ...
+  // <input type="hidden" name="templateText" value={formState.templateText} />
+  // ...
+  // Remove related helper text
+  // ... existing code ...
 
   const PreviewPanel = () => {
-    const getPreviewContent = () => {
-      const content = formState.templateText
-        .replace(/{{variant_quantity}}/g, "5")
-        .replace(/\[quantity\]/g, "5");
-      return { __html: content };
-    };
-
     return (
       <div style={{ 
         padding: "20px", 
@@ -357,32 +365,39 @@ export default function Index() {
         overflowY: "auto"
       }}>
         <Text variant="headingMd" as="h3">Live Preview</Text>
-        <Card>
-          <div style={{ padding: "16px" }}>
-            <div 
-              className={`stock-counter ${formState.animationStyle !== 'none' ? `animate-${formState.animationStyle} speed-${formState.animationSpeed}` : ''}`}
-              style={{ margin: "10px 0", display: "flex", alignItems: "center", gap: "8px" }}
-            >
-              <div className="urgency-indicator">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                  <circle cx="12" cy="12" r="10" className="urgency-circle" />
-                </svg>
-              </div>
+        {stockBoxes.map((box, idx) => (
+          <Card key={idx} sectioned>
+            <Text variant="headingSm" as="h4">Stock Counter Box {idx + 1}</Text>
+            {box.enabled ? (
               <div 
-                style={{ display: "inline-block", margin: 0 }}
-                dangerouslySetInnerHTML={getPreviewContent()}
-              />
-            </div>
-          </div>
-        </Card>
-
+                className="stock-counter"
+                style={{ 
+                  margin: "10px 0", 
+                  display: "flex", 
+                  alignItems: "center", 
+                  gap: "8px",
+                  color: box.textColor,
+                  fontSize: box.textSize === 'small' ? '14px' : box.textSize === 'large' ? '22px' : '18px'
+                }}
+              >
+                <span style={{ fontSize: '1.5em', marginRight: 4 }}>{box.icon}</span>
+                <div className="urgency-indicator" style={{ color: box.iconColor }}>
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <circle cx="12" cy="12" r="10" className="urgency-circle" />
+                  </svg>
+                </div>
+                <span>{box.stockMessage.replace(/\[quantity\]/g, box.stockLevel)}</span>
+              </div>
+            ) : (
+              <Text color="subdued">Disabled</Text>
+            )}
+          </Card>
+        ))}
         <div style={{ marginTop: "20px" }}>
           <Text variant="bodyMd" as="p" color="subdued">
-            This is how your stock counter will appear on your product pages.
-            The preview shows the counter with a sample quantity of 5.
+            This is how your stock counters will appear on your product pages.
           </Text>
         </div>
-
         <style>{`
           .stock-counter {
             margin: 10px 0;
@@ -400,64 +415,20 @@ export default function Index() {
           .stock-counter u {
             text-decoration: underline;
           }
-          
           .urgency-indicator {
             display: inline-flex;
             align-items: center;
-            color: #ef4444;
             animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
           }
-
           .urgency-circle {
             fill: currentColor;
             opacity: 0.8;
           }
-          
-          @keyframes bounce {
-            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
-            40% {transform: translateY(-20px);}
-            60% {transform: translateY(-10px);}
-          }
-
-          @keyframes flash {
-            0%, 50%, 100% {opacity: 1;}
-            25%, 75% {opacity: 0;}
-          }
-
           @keyframes pulse {
             0% {transform: scale(1); opacity: 0.8;}
             50% {transform: scale(1.2); opacity: 1;}
             100% {transform: scale(1); opacity: 0.8;}
           }
-
-          @keyframes swing {
-            20% {transform: rotate(15deg);}
-            40% {transform: rotate(-10deg);}
-            60% {transform: rotate(5deg);}
-            80% {transform: rotate(-5deg);}
-            100% {transform: rotate(0deg);}
-          }
-
-          @keyframes heartBeat {
-            0% {transform: scale(1);}
-            14% {transform: scale(1.3);}
-            28% {transform: scale(1);}
-            42% {transform: scale(1.3);}
-            70% {transform: scale(1);}
-          }
-
-          .animate-bounce { animation: bounce 2s infinite; }
-          .animate-flash { animation: flash 2s infinite; }
-          .animate-pulse { animation: pulse 2s infinite; }
-          .animate-swing { 
-            transform-origin: top center;
-            animation: swing 2s infinite;
-          }
-          .animate-heartBeat { animation: heartBeat 2s infinite; }
-
-          .speed-slow { animation-duration: 3s !important; }
-          .speed-regular { animation-duration: 2s !important; }
-          .speed-fast { animation-duration: 1s !important; }
         `}</style>
       </div>
     );
@@ -481,186 +452,65 @@ export default function Index() {
             </Banner>
           )}
 
-          <Card>
-            <Form method="POST" {...(isDirty && { 'data-dirty': true })} data-save-bar>
-              <FormLayout>
-                <Select
-                  label="Enable Stock Counter"
-                  options={[
-                    { label: "Enabled", value: "true" },
-                    { label: "Disabled", value: "false" },
-                  ]}
-                  name="enabled"
-                  value={formState.enabled.toString()}
-                  onChange={handleEnabledChange}
-                />
-
-                <Text as="h2">Template Text</Text>
-                <div style={{ marginTop: '4px' }}>
-                  {ReactQuill ? (
-                    <>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                        <Button 
-                          onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                          size="slim"
-                        >
-                          Add Emoji
-                        </Button>
-                        {showEmojiPicker && (
-                          <div style={{ 
-                            position: 'absolute', 
-                            zIndex: 1000, 
-                            backgroundColor: 'white',
-                            boxShadow: '0 0 10px rgba(0,0,0,0.1)',
-                            borderRadius: '8px'
-                          }}>
-                            <Picker 
-                              data={data} 
-                              onEmojiSelect={handleEmojiSelect}
-                              theme="light"
-                              set="native"
-                            />
-                          </div>
-                        )}
-                      </div>
-                      <ReactQuill
-                        ref={quillRef}
-                        value={formState.templateText}
-                        onChange={handleTextChange}
-                        modules={modules}
-                        formats={formats}
-                        theme="snow"
-                        style={{
-                          height: '150px',
-                          marginBottom: '40px'
-                        }}
-                      />
-                      <link 
-                        rel="stylesheet" 
-                        href="https://unpkg.com/react-quill@1.3.5/dist/quill.snow.css" 
-                      />
-                    </>
-                  ) : (
-                    <TextField
-                      label="Loading editor..."
-                      value={formState.templateText}
-                      onChange={handleTextChange}
-                      multiline={4}
-                    />
-                  )}
-                </div>
-                <Text as="p" variant="bodyMd" color="subdued">
-                  Use variant_quantity to show the current stock level
-                </Text>
-
-                <input 
-                  type="hidden" 
-                  name="templateText" 
-                  value={formState.templateText} 
-                />
-
-                <TextField
-                  label="Show Below Quantity"
-                  name="showBelowQty"
-                  type="number"
-                  value={formState.showBelowQty.toString()}
-                  onChange={handleQtyChange}
-                  helpText="Show stock counter when quantity is below this number"
-                  autoComplete="off"
-                />
-
-                <ChoiceList
-                  title="Animation Style"
-                  choices={[
-                    {label: "None", value: "none"},
-                    {label: "Bounce", value: "bounce"},
-                    {label: "Flash", value: "flash"},
-                    {label: "Pulse", value: "pulse"},
-                    {label: "Swing", value: "swing"},
-                    {label: "Heart Beat", value: "heartBeat"}
-                  ]}
-                  selected={[formState.animationStyle]}
-                  onChange={handleAnimationStyleChange}
-                />
-                <input 
-                  type="hidden" 
-                  name="animationStyle" 
-                  value={formState.animationStyle} 
-                />
-
-                {formState.animationStyle !== 'none' && (
-                  <>
-                    <ChoiceList
-                      title="Animation Speed"
-                      choices={[
-                        {label: "Slow", value: "slow"},
-                        {label: "Regular", value: "regular"},
-                        {label: "Fast", value: "fast"}
-                      ]}
-                      selected={[formState.animationSpeed]}
-                      onChange={handleAnimationSpeedChange}
-                    />
-                    <input 
-                      type="hidden" 
-                      name="animationSpeed" 
-                      value={formState.animationSpeed} 
-                    />
-                  </>
-                )}
-
-                <ChoiceList
-                  title="Apply Stock Counter To"
-                  choices={[
-                    {label: "All Products", value: "all"},
-                    {label: "Specific Collection", value: "collection"},
-                    {label: "Specific Product", value: "product"}
-                  ]}
-                  selected={[formState.targetType]}
-                  onChange={handleTargetTypeChange}
-                />
-                <input 
-                  type="hidden" 
-                  name="targetType" 
-                  value={formState.targetType} 
-                />
-
-                {formState.targetType === "collection" && (
-                  <Select
-                    label="Select Collection"
-                    options={collections.map(collection => ({
-                      label: collection.title,
-                      value: collection.id
-                    }))}
-                    onChange={handleCollectionSelect}
-                    value={formState.targetId || ""}
-                    name="targetId"
+          {/* Four Polaris Boxes for Stock Counter Configurations */}
+          <InlineGrid columns={2} gap="400">
+            {[0, 1, 2, 3].map((idx) => (
+              <Card key={idx} sectioned>
+                <Text variant="headingMd" as="h3">Stock Counter Box {idx + 1}</Text>
+                <FormLayout>
+                  <Checkbox
+                    label="Enabled"
+                    checked={stockBoxes[idx].enabled}
+                    onChange={val => handleBoxChange(idx, 'enabled', val)}
                   />
-                )}
-
-                {formState.targetType === "product" && (
-                  <div>
-                    <Button
-                      onClick={() => {
-                        // Product picker logic will be implemented here
-                      }}
-                    >
-                      Select Product
+                  {/* Icon Picker */}
+                  <div style={{ marginBottom: 8 }}>
+                    <Button size="slim" onClick={() => handleIconPickerToggle(idx)}>
+                      {stockBoxes[idx].icon ? `Icon: ${stockBoxes[idx].icon}` : 'Pick Icon'}
                     </Button>
-                    {formState.targetTitle && (
-                      <Text as="p" variant="bodyMd">
-                        Selected: {formState.targetTitle}
-                      </Text>
+                    {showIconPicker[idx] && (
+                      <div style={{ position: 'absolute', zIndex: 1000 }}>
+                        <Picker data={data} onEmojiSelect={emoji => handleIconSelect(idx, emoji)} theme="light" set="native" />
+                      </div>
                     )}
-                    <input 
-                      type="hidden" 
-                      name="targetId" 
-                      value={formState.targetId || ""} 
-                    />
                   </div>
-                )}
-              </FormLayout>
-            </Form>
-          </Card>
+                  <TextField
+                    label={idx === 0 ? "Stock Level (fixed)" : idx === 1 ? "Stock Level (fixed)" : "Stock Level"}
+                    type="number"
+                    value={stockBoxes[idx].stockLevel.toString()}
+                    onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                    disabled={idx === 0 || idx === 1}
+                  />
+                  <TextField
+                    label={idx === 0 ? "Message when out of stock." : idx === 1 ? "Message when stock = 1" : "Stock Message"}
+                    value={stockBoxes[idx].stockMessage}
+                    onChange={val => handleBoxChange(idx, 'stockMessage', val)}
+                  />
+                  <TextField
+                    label="Icon Color"
+                    type="color"
+                    value={stockBoxes[idx].iconColor}
+                    onChange={val => handleBoxChange(idx, 'iconColor', val)}
+                  />
+                  <TextField
+                    label="Text Color"
+                    type="color"
+                    value={stockBoxes[idx].textColor}
+                    onChange={val => handleBoxChange(idx, 'textColor', val)}
+                  />
+                  <Select
+                    label="Text Size"
+                    options={textSizeOptions}
+                    value={stockBoxes[idx].textSize}
+                    onChange={val => handleBoxChange(idx, 'textSize', val)}
+                  />
+                </FormLayout>
+              </Card>
+            ))}
+          </InlineGrid>
+
+          {/* Existing form and logic below will be replaced/updated in next steps */}
+          {/* <Card> ... */}
         </Layout.Section>
 
         <Layout.Section variant="oneThird">
@@ -708,4 +558,33 @@ export default function Index() {
       )}
     </Page>
   );
+}
+
+// Helper functions for color conversion
+function rgbToHex({ red, green, blue }) {
+  return (
+    "#" +
+    [red, green, blue]
+      .map((x) => {
+        const hex = x.toString(16);
+        return hex.length === 1 ? "0" + hex : hex;
+      })
+      .join("")
+  );
+}
+function hexToRgb(hex) {
+  // Remove hash if present
+  hex = hex.replace(/^#/, "");
+  if (hex.length === 3) {
+    hex = hex
+      .split("")
+      .map((x) => x + x)
+      .join("");
+  }
+  const num = parseInt(hex, 16);
+  return {
+    red: (num >> 16) & 255,
+    green: (num >> 8) & 255,
+    blue: num & 255,
+  };
 }
