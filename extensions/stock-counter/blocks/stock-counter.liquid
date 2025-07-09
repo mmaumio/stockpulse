@@ -1,11 +1,6 @@
 {% assign current_variant = product.selected_or_first_available_variant %}
-{% comment %}Calculate total inventory across all variants{% endcomment %}
-{% assign inventory_quantity = 0 %}
-{% for variant in product.variants %}
-  {% if variant.inventory_quantity and variant.inventory_quantity > 0 %}
-    {% assign inventory_quantity = inventory_quantity | plus: variant.inventory_quantity %}
-  {% endif %}
-{% endfor %}
+{% assign inventory_quantity = current_variant.inventory_quantity %}
+
 {% assign app_settings = app.metafields.stockpulse.stock_counter_settings.value %}
 
 {% comment %}Debug information{% endcomment %}
@@ -79,7 +74,6 @@
 {% endif %}
 
 {% if should_show %}
-  <div style="font-size: 12px; color: #888; margin-bottom: 4px;">High Stock Threshold: {{ high_stock_box.stockLevel }}</div>
   <div 
     class="stock-counter {% if globalOptions.animationStyle != 'none' %}animate-{{ globalOptions.animationStyle }} speed-{{ globalOptions.animationSpeed | default: 'regular' }}{% endif %}"
     data-product-id="{{ product.id }}"
