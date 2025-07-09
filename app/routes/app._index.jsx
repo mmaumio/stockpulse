@@ -82,7 +82,7 @@ export const loader = async ({ request }) => {
       { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
       { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
       { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-      { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+      { enabled: true, stockLevel: 50, stockMessage: "High in stock!", icon: "🔥", iconColor: "#22c55e", textColor: "#222222", textSize: "medium" },
     ];
 
     const defaultGlobalOptions = {
@@ -299,14 +299,13 @@ export default function Index() {
     console.log("Current stockBoxes:", stockBoxes);
     console.log("Current globalOptions:", globalOptions);
     
-    // const formData = new FormData();
-    // formData.append('stockBoxes', JSON.stringify(stockBoxes));
-    // formData.append('globalOptions', JSON.stringify(globalOptions));
+    const formData = new FormData();
+    formData.append('stockBoxes', JSON.stringify(stockBoxes));
+    formData.append('globalOptions', JSON.stringify(globalOptions));
     
-    // console.log("Submitting form data...");
-    // submit(formData, { method: 'post' });
+    console.log("Submitting form data...");
+    submit(formData, { method: 'post' });
     
-    shopify.saveBar.hide('stock-counter-save-bar');
     setIsDirty(false);
   };
 
@@ -314,20 +313,17 @@ export default function Index() {
     console.log("Discarding");
     setStockBoxes(initialBoxesRef.current);
     setGlobalOptions(initialGlobalOptionsRef.current);
-    shopify.saveBar.hide('stock-counter-save-bar');
     setIsDirty(false);
   };
 
   // Show save bar when isDirty changes
   useEffect(() => {
-    if (isDirty && shopify) {
+    if (isDirty) {
       console.log('Showing save bar');
-      shopify.saveBar.show('stock-counter-save-bar');
-    } else if (shopify) {
+    } else {
       console.log('Hiding save bar');
-      shopify.saveBar.hide('stock-counter-save-bar');
     }
-  }, [isDirty, shopify]);
+  }, [isDirty]);
 
   const navigation = useNavigation();
   const [showProductPicker, setShowProductPicker] = useState(false);
@@ -553,12 +549,19 @@ export default function Index() {
       title="Stock Counter"
       subtitle="Configure how stock levels appear on your product pages"
       fullWidth
-    > 
-      <button onClick={() => shopify.saveBar.show('stock-counter-save-bar')}>
-        Show Save Bar
-      </button>
-      <SaveBar id="stock-counter-save-bar">
-      </SaveBar>
+      primaryAction={{
+        content: "Save",
+        onAction: handleSave,
+        disabled: !isDirty,
+      }}
+      secondaryActions={[
+        {
+          content: "Discard",
+          onAction: handleDiscard,
+          disabled: !isDirty,
+        },
+      ]}
+    >
       <Layout>
         <Layout.Section>
           {actionData?.status === "error" && (
@@ -692,62 +695,94 @@ export default function Index() {
             globalOptions: JSON.stringify(globalOptions)
           })}
           <InlineGrid columns={2} gap="400">
-              {[0, 1, 2, 3].map((idx) => (
-                <Card key={idx} sectioned>
-                  <Text variant="headingMd" as="h3">Stock Counter Box {idx + 1}</Text>
-                  <FormLayout>
-                    <Checkbox
-                      label="Enabled"
-                      checked={stockBoxes[idx].enabled}
-                      onChange={val => handleBoxChange(idx, 'enabled', val)}
-                    />
-                    <Select
-                      label="Icon"
-                      options={iconOptions.map(opt => ({ label: `${opt.label} ${opt.value}`, value: opt.value }))}
-                      value={stockBoxes[idx].icon}
-                      onChange={val => handleBoxChange(idx, 'icon', val)}
-                    />
+            {[
+              { title: "Out of Stock", idx: 0 },
+              { title: "Only 1 Left", idx: 1 },
+              { title: "Low Stock", idx: 2 },
+              { title: "High in Stock", idx: 3 },
+            ].map(({ title, idx }) => (
+              <Card key={idx} sectioned>
+                <Text variant="headingMd" as="h3">{title}</Text>
+                <FormLayout>
+                  <Checkbox
+                    label="Enabled"
+                    checked={stockBoxes[idx].enabled}
+                    onChange={val => handleBoxChange(idx, 'enabled', val)}
+                  />
+                  {!stockBoxes[idx].enabled && (
+                    <Text color="subdued">Disabled</Text>
+                  )}
+                  <Select
+                    label="Icon"
+                    options={iconOptions.map(opt => ({ label: `${opt.label} ${opt.value}`, value: opt.value }))}
+                    value={stockBoxes[idx].icon}
+                    onChange={val => handleBoxChange(idx, 'icon', val)}
+                  />
+                  {idx === 2 && (
                     <TextField
-                      label={idx === 0 ? "Stock Level (fixed)" : idx === 1 ? "Stock Level (fixed)" : "Stock Level"}
+                      label="Low Stock Threshold"
                       type="number"
                       value={stockBoxes[idx].stockLevel.toString()}
                       onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                      disabled={idx === 0 || idx === 1}
+                      helpText="Show this message when stock is less than or equal to this value."
                     />
+                  )}
+                  {idx === 3 && (
                     <TextField
-                      label={idx === 0 ? "Message when out of stock." : idx === 1 ? "Message when stock = 1" : "Stock Message"}
-                      value={stockBoxes[idx].stockMessage}
-                      onChange={val => handleBoxChange(idx, 'stockMessage', val)}
+                      label="High Stock Threshold"
+                      type="number"
+                      value={stockBoxes[idx].stockLevel.toString()}
+                      onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                      helpText="Show this message when stock is greater than this value."
                     />
+                  )}
+                  {(idx !== 2 && idx !== 3) && (
                     <TextField
-                      label="Icon Color"
-                      type="color"
-                      value={stockBoxes[idx].iconColor}
-                      onChange={val => handleBoxChange(idx, 'iconColor', val)}
+                      label={idx === 0 ? "Stock Level (fixed)" : "Stock Level (fixed)"}
+                      type="number"
+                      value={stockBoxes[idx].stockLevel.toString()}
+                      onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                      disabled={true}
                     />
-                    <TextField
-                      label="Text Color"
-                      type="color"
-                      value={stockBoxes[idx].textColor}
-                      onChange={val => handleBoxChange(idx, 'textColor', val)}
-                    />
-                    <Select
-                      label="Text Size"
-                      options={textSizeOptions}
-                      value={stockBoxes[idx].textSize}
-                      onChange={val => handleBoxChange(idx, 'textSize', val)}
-                    />
-                  </FormLayout>
-                </Card>
-              ))}
+                  )}
+                  <TextField
+                    label={
+                      idx === 0 ? "Message when out of stock."
+                      : idx === 1 ? "Message when stock = 1"
+                      : idx === 2 ? "Message when stock is low."
+                      : idx === 3 ? "Message when stock is high."
+                      : "Stock Message"
+                    }
+                    value={stockBoxes[idx].stockMessage}
+                    onChange={val => handleBoxChange(idx, 'stockMessage', val)}
+                  />
+                  <TextField
+                    label="Icon Color"
+                    type="color"
+                    value={stockBoxes[idx].iconColor}
+                    onChange={val => handleBoxChange(idx, 'iconColor', val)}
+                  />
+                  <TextField
+                    label="Text Color"
+                    type="color"
+                    value={stockBoxes[idx].textColor}
+                    onChange={val => handleBoxChange(idx, 'textColor', val)}
+                  />
+                  <Select
+                    label="Text Size"
+                    options={textSizeOptions}
+                    value={stockBoxes[idx].textSize}
+                    onChange={val => handleBoxChange(idx, 'textSize', val)}
+                  />
+                </FormLayout>
+              </Card>
+            ))}
             </InlineGrid>
         </Layout.Section>
-
         <Layout.Section variant="oneThird">
           <PreviewPanel />
         </Layout.Section>
       </Layout>
-
       {showProductPicker && (
         <Modal
           open={showProductPicker}
@@ -764,7 +799,6 @@ export default function Index() {
               }}
               autoComplete="off"
             />
-            
             {isLoading ? (
               <div style={{textAlign: 'center', padding: '2rem'}}>
                 <Spinner accessibilityLabel="Loading products" size="large" />
