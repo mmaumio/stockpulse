@@ -25,7 +25,7 @@ import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation, useSubmit } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
-import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
+import { useAppBridge } from "@shopify/app-bridge-react";
 
 export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
@@ -253,7 +253,7 @@ export default function Index() {
   const initialBoxesRef = useRef(loadedStockBoxes);
   const initialGlobalOptionsRef = useRef(loadedGlobalOptions);
 
-  const shopify = useAppBridge();
+
 
   // Add state for global options
   const [globalOptions, setGlobalOptions] = useState(loadedGlobalOptions);
@@ -266,7 +266,9 @@ export default function Index() {
     if (formRef.current) {
       formRef.current.requestSubmit();
     }
-    shopify.saveBar.hide('stock-counter-save-bar');
+    app.dispatch({
+      type: 'HIDE_CONTEXTUAL_SAVE_BAR',
+    });
     setIsDirty(false);
   };
 
@@ -274,20 +276,37 @@ export default function Index() {
     console.log("Discarding");
     setStockBoxes(initialBoxesRef.current);
     setGlobalOptions(initialGlobalOptionsRef.current);
-    shopify.saveBar.hide('stock-counter-save-bar');
+    app.dispatch({
+      type: 'HIDE_CONTEXTUAL_SAVE_BAR',
+    });
     setIsDirty(false);
   };
 
   // Show save bar when isDirty changes
   useEffect(() => {
-    if (isDirty && shopify) {
+    if (isDirty && app) {
       console.log('Showing save bar');
-      shopify.saveBar.show('stock-counter-save-bar');
-    } else if (shopify) {
+      app.dispatch({
+        type: 'SHOW_CONTEXTUAL_SAVE_BAR',
+        payload: {
+          message: 'Unsaved changes',
+          saveAction: {
+            label: 'Save',
+            onAction: handleSave,
+          },
+          discardAction: {
+            label: 'Discard',
+            onAction: handleDiscard,
+          },
+        },
+      });
+    } else if (app) {
       console.log('Hiding save bar');
-      shopify.saveBar.hide('stock-counter-save-bar');
+      app.dispatch({
+        type: 'HIDE_CONTEXTUAL_SAVE_BAR',
+      });
     }
-  }, [isDirty, shopify]);
+  }, [isDirty, app]);
 
   const navigation = useNavigation();
   const [showProductPicker, setShowProductPicker] = useState(false);
@@ -495,35 +514,7 @@ export default function Index() {
       subtitle="Configure how stock levels appear on your product pages"
       fullWidth
     >
-      <SaveBar id="stock-counter-save-bar">
-        <button 
-          style={{ 
-            backgroundColor: '#008060', 
-            color: 'white', 
-            border: 'none', 
-            padding: '8px 16px', 
-            borderRadius: '4px', 
-            marginRight: '8px',
-            cursor: 'pointer'
-          }} 
-          onClick={handleSave}
-        >
-          Save
-        </button>
-        <button 
-          style={{ 
-            backgroundColor: 'transparent', 
-            color: '#202223', 
-            border: '1px solid #c9cccf', 
-            padding: '8px 16px', 
-            borderRadius: '4px',
-            cursor: 'pointer'
-          }} 
-          onClick={handleDiscard}
-        >
-          Discard
-        </button>
-      </SaveBar>
+
       <Layout>
         <Layout.Section>
           {actionData?.status === "error" && (

@@ -6,22 +6,18 @@
 <!-- DEBUG INFO START -->
 <!-- Settings: {{ app_settings | json }} -->
 <!-- Product ID (raw): {{ product.id }} -->
-<!-- Target ID (raw): {{ app_settings.targetId }} -->
-<!-- Target Type: {{ app_settings.targetType }} -->
-<!-- Is Enabled: {{ app_settings.enabled }} -->
-<!-- Product Collections: -->
-{% for collection in product.collections %}
-<!-- Collection ID (raw): {{ collection.id }} -->
-{% endfor %}
 <!-- DEBUG INFO END -->
 
 {% assign should_show = false %}
-{% if app_settings.enabled %}
-  {% if app_settings.targetType == 'all' %}
+{% assign stockBoxes = app_settings.stockBoxes %}
+{% assign globalOptions = app_settings.globalOptions %}
+
+{% if stockBoxes and globalOptions %}
+  {% if globalOptions.targetType == 'all' %}
     {% assign should_show = true %}
     <!-- Debug: Showing for all products -->
-  {% elsif app_settings.targetType == 'collection' %}
-    {% assign target_id_full = app_settings.targetId | append: '' %}
+  {% elsif globalOptions.targetType == 'collection' %}
+    {% assign target_id_full = globalOptions.targetId | append: '' %}
     {% assign target_id = target_id_full | split: '/' | last %}
     <!-- Debug: Extracted collection target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
     {% for collection in product.collections %}
@@ -36,9 +32,9 @@
     {% unless should_show %}
       <!-- Debug: No collection match found - hiding counter -->
     {% endunless %}
-  {% elsif app_settings.targetType == 'product' %}
+  {% elsif globalOptions.targetType == 'product' %}
     {% assign product_id = product.id | append: '' %}
-    {% assign target_id_full = app_settings.targetId | append: '' %}
+    {% assign target_id_full = globalOptions.targetId | append: '' %}
     {% assign target_id = target_id_full | split: '/' | last %}
     <!-- Debug: Extracted product target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
     <!-- Debug: Comparing product_id ({{ product_id }}) with extracted target_id ({{ target_id }}) -->
@@ -50,27 +46,59 @@
     {% endif %}
   {% endif %}
 {% else %}
-  <!-- Debug: Counter disabled in settings -->
+  <!-- Debug: No settings found -->
 {% endif %}
 
 {% if should_show %}
   <div 
-    class="stock-counter {% if app_settings.animationStyle != 'none' %}animate-{{ app_settings.animationStyle }} speed-{{ app_settings.animationSpeed | default: 'regular' }}{% endif %}"
+    class="stock-counter {% if globalOptions.animationStyle != 'none' %}animate-{{ globalOptions.animationStyle }} speed-{{ globalOptions.animationSpeed | default: 'regular' }}{% endif %}"
     data-product-id="{{ product.id }}"
     data-variant-id="{{ current_variant.id }}"
-    data-threshold="{{ app_settings.showBelowQty }}"
+    data-stock-boxes="{{ stockBoxes | json | escape }}"
+    data-global-options="{{ globalOptions | json | escape }}"
   >
-    {% if inventory_quantity > 0 %}
-      <div class="urgency-indicator">
+    {% comment %}Find the appropriate stock box for this quantity{% endcomment %}
+    {% assign matching_box = null %}
+    {% for box in stockBoxes %}
+      {% if box.enabled %}
+        {% if inventory_quantity == box.stockLevel or inventory_quantity <= box.stockLevel %}
+          {% assign matching_box = box %}
+          {% break %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+
+    {% if matching_box %}
+      <div class="urgency-indicator" style="color: {{ matching_box.iconColor }};">
+        <span style="font-size: 1.5em; margin-right: 4px;">{{ matching_box.icon }}</span>
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
           <circle cx="12" cy="12" r="10" class="urgency-circle" />
         </svg>
       </div>
-      {% assign message = app_settings.templateText %}
-      {% assign message = message | replace: "{{variant_quantity}}", inventory_quantity %}
-      <p class="stock-counter__text">{{ message }}</p>
-    {% else %}
-      <p class="stock-counter__text">Out of stock</p>
+      {% assign message = matching_box.stockMessage %}
+      {% assign message = message | replace: "[quantity]", inventory_quantity %}
+      <p class="stock-counter__text" style="color: {{ matching_box.textColor }}; font-size: {% if matching_box.textSize == 'small' %}14px{% elsif matching_box.textSize == 'large' %}22px{% else %}18px{% endif %};">{{ message }}</p>
+    {% elsif inventory_quantity == 0 %}
+      {% comment %}Show out of stock message{% endcomment %}
+      {% assign out_of_stock_box = null %}
+      {% for box in stockBoxes %}
+        {% if box.enabled and box.stockLevel == 0 %}
+          {% assign out_of_stock_box = box %}
+          {% break %}
+        {% endif %}
+      {% endfor %}
+      
+      {% if out_of_stock_box %}
+        <div class="urgency-indicator" style="color: {{ out_of_stock_box.iconColor }};">
+          <span style="font-size: 1.5em; margin-right: 4px;">{{ out_of_stock_box.icon }}</span>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <circle cx="12" cy="12" r="10" class="urgency-circle" />
+          </svg>
+        </div>
+        <p class="stock-counter__text" style="color: {{ out_of_stock_box.textColor }}; font-size: {% if out_of_stock_box.textSize == 'small' %}14px{% elsif out_of_stock_box.textSize == 'large' %}22px{% else %}18px{% endif %};">{{ out_of_stock_box.stockMessage }}</p>
+      {% else %}
+        <p class="stock-counter__text">Out of stock</p>
+      {% endif %}
     {% endif %}
   </div>
 
@@ -89,7 +117,6 @@
     .urgency-indicator {
       display: inline-flex;
       align-items: center;
-      color: #ef4444;
       animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
     }
 
