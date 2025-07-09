@@ -34,14 +34,8 @@ model Session {
 model StockCounterSettings {
   id              Int      @id @default(autoincrement())
   shop            String   @unique
-  templateText    String   @default("Only {{variant_quantity}} remaining")
-  showBelowQty    Int      @default(10)
-  enabled         Boolean  @default(true)
-  animationStyle  String   @default("none")
-  animationSpeed  String   @default("regular")
-  targetType      String   @default("all")
-  targetId        String?
-  targetTitle     String?
+  stockBoxes      String   @default("[]") // JSON string of stock counter boxes
+  globalOptions   String   @default("{}") // JSON string of global options
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }

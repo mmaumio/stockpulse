@@ -36,7 +36,7 @@ export const loader = async ({ request }) => {
     });
 
     // Fetch collections
-    const collectionsResponse = await admin.graphql(Á
+    const collectionsResponse = await admin.graphql(
       `{
         collections(first: 100) {
           edges {
@@ -54,9 +54,26 @@ export const loader = async ({ request }) => {
       title: edge.node.title
     }));
 
-    const defaultSettings = {
-      showBelowQty: 10,
-      enabled: true,
+    // Parse saved data or use defaults
+    let savedStockBoxes, savedGlobalOptions;
+    
+    if (settings) {
+      try {
+        savedStockBoxes = settings.stockBoxes ? JSON.parse(settings.stockBoxes) : null;
+        savedGlobalOptions = settings.globalOptions ? JSON.parse(settings.globalOptions) : null;
+      } catch (error) {
+        console.error("Error parsing saved settings:", error);
+      }
+    }
+
+    const defaultStockBoxes = [
+      { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+      { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+      { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+      { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+    ];
+
+    const defaultGlobalOptions = {
       animationStyle: "none",
       animationSpeed: "regular",
       targetType: "all",
@@ -65,15 +82,20 @@ export const loader = async ({ request }) => {
     };
 
     return json({
-      settings: settings || defaultSettings,
+      stockBoxes: savedStockBoxes || defaultStockBoxes,
+      globalOptions: savedGlobalOptions || defaultGlobalOptions,
       collections
     });
   } catch (error) {
     console.error("Error loading settings:", error);
     return json({
-      settings: {
-        showBelowQty: 10,
-        enabled: true,
+      stockBoxes: [
+        { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+        { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+        { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+        { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+      ],
+      globalOptions: {
         animationStyle: "none",
         animationSpeed: "regular",
         targetType: "all",
@@ -89,13 +111,23 @@ export const action = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
   const formData = await request.formData();
 
-  const showBelowQty = parseInt(formData.get("showBelowQty") || "10");
-  const enabled = formData.get("enabled") === "true";
-  const animationStyle = formData.get("animationStyle") || "none";
-  const animationSpeed = formData.get("animationSpeed") || "regular";
-  const targetType = formData.get("targetType") || "all";
-  const targetId = formData.get("targetId") || null;
-  const targetTitle = formData.get("targetTitle") || null;
+  // Get the new form data structure
+  const stockBoxesData = formData.get("stockBoxes");
+  const globalOptionsData = formData.get("globalOptions");
+  
+  let stockBoxes, globalOptions;
+  
+  try {
+    stockBoxes = stockBoxesData ? JSON.parse(stockBoxesData) : [];
+    globalOptions = globalOptionsData ? JSON.parse(globalOptionsData) : {};
+  } catch (error) {
+    console.error("Error parsing form data:", error);
+    return json({
+      status: "error",
+      message: "Invalid form data format",
+      details: error.message
+    }, { status: 400 });
+  }
 
   try {
     // Save to SQLite database
@@ -108,26 +140,17 @@ export const action = async ({ request }) => {
       dbResult = await prisma.stockCounterSettings.update({
         where: { id: existingSettings.id },
         data: {
-          showBelowQty,
-          enabled,
-          animationStyle,
-          animationSpeed,
-          targetType,
-          targetId,
-          targetTitle
+          stockBoxes: JSON.stringify(stockBoxes),
+          globalOptions: JSON.stringify(globalOptions),
+          updatedAt: new Date()
         },
       });
     } else {
       dbResult = await prisma.stockCounterSettings.create({
         data: {
           shop: session.shop,
-          showBelowQty,
-          enabled,
-          animationStyle,
-          animationSpeed,
-          targetType,
-          targetId,
-          targetTitle
+          stockBoxes: JSON.stringify(stockBoxes),
+          globalOptions: JSON.stringify(globalOptions)
         },
       });
     }
@@ -145,13 +168,9 @@ export const action = async ({ request }) => {
 
     // Save to Shopify metafields
     const metafieldValue = {
-      showBelowQty,
-      enabled,
-      animationStyle,
-      animationSpeed,
-      targetType,
-      targetId,
-      targetTitle
+      stockBoxes,
+      globalOptions,
+      updatedAt: new Date().toISOString()
     };
 
     const response = await admin.graphql(
@@ -220,9 +239,8 @@ const textSizeOptions = [
 ];
 
 export default function Index() {
-  const { settings, collections } = useLoaderData();
+  const { stockBoxes: loadedStockBoxes, globalOptions: loadedGlobalOptions, collections } = useLoaderData();
   const actionData = useActionData();
-  const [formState, setFormState] = useState(settings);
   // Remove ReactQuill and emoji picker state
   // const [ReactQuill, setReactQuill] = useState(null);
   // const [showEmojiPicker, setShowEmojiPicker] = useState(false);
@@ -231,27 +249,17 @@ export default function Index() {
   const [isDirty, setIsDirty] = useState(false);
   const app = useAppBridge();
   const formRef = useRef();
-  // Add state for global options
-  const [globalOptions, setGlobalOptions] = useState({
-    animationStyle: "none",
-    animationSpeed: "regular",
-    targetType: "all",
-    targetId: null,
-    targetTitle: null
-  });
-
-  // Add state for 4 stock counter boxes, with icon and default stockLevel for box 1 and 2
-  const [stockBoxes, setStockBoxes] = useState([
-    { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-    { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-    { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-    { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-  ]);
   // Store initial values for reset - moved after state declarations
-  const initialBoxesRef = useRef(stockBoxes);
-  const initialGlobalOptionsRef = useRef(globalOptions);
+  const initialBoxesRef = useRef(loadedStockBoxes);
+  const initialGlobalOptionsRef = useRef(loadedGlobalOptions);
 
   const shopify = useAppBridge();
+
+  // Add state for global options
+  const [globalOptions, setGlobalOptions] = useState(loadedGlobalOptions);
+
+  // Add state for 4 stock counter boxes, with icon and default stockLevel for box 1 and 2
+  const [stockBoxes, setStockBoxes] = useState(loadedStockBoxes);
 
   const handleSave = () => {
     console.log("Saving");
@@ -316,16 +324,6 @@ export default function Index() {
   // }, []);
 
   // Remove modules, formats, handleTextChange, handleEmojiSelect
-  const handleQtyChange = useCallback((value) => {
-    setFormState((prev) => ({ ...prev, showBelowQty: parseInt(value) || 0 }));
-    setIsDirty(true);
-  }, []);
-
-  const handleEnabledChange = useCallback((value) => {
-    setFormState((prev) => ({ ...prev, enabled: value === "true" }));
-    setIsDirty(true);
-  }, []);
-
   const handleAnimationStyleChange = useCallback((value) => {
     setGlobalOptions((prev) => ({ ...prev, animationStyle: value[0] }));
     setIsDirty(true);
@@ -609,6 +607,16 @@ export default function Index() {
 
           {/* Four Polaris Boxes for Stock Counter Configurations */}
           <form ref={formRef} method="POST">
+            <input 
+              type="hidden" 
+              name="stockBoxes" 
+              value={JSON.stringify(stockBoxes)} 
+            />
+            <input 
+              type="hidden" 
+              name="globalOptions" 
+              value={JSON.stringify(globalOptions)} 
+            />
             <InlineGrid columns={2} gap="400">
               {[0, 1, 2, 3].map((idx) => (
                 <Card key={idx} sectioned>
