@@ -1,5 +1,11 @@
 {% assign current_variant = product.selected_or_first_available_variant %}
-{% assign inventory_quantity = current_variant.inventory_quantity %}
+{% comment %}Calculate total inventory across all variants{% endcomment %}
+{% assign inventory_quantity = 0 %}
+{% for variant in product.variants %}
+  {% if variant.inventory_quantity and variant.inventory_quantity > 0 %}
+    {% assign inventory_quantity = inventory_quantity | plus: variant.inventory_quantity %}
+  {% endif %}
+{% endfor %}
 {% assign app_settings = app.metafields.stockpulse.stock_counter_settings.value %}
 
 {% comment %}Debug information{% endcomment %}
@@ -81,39 +87,39 @@
     data-global-options="{{ globalOptions | json | escape }}"
   >
     {% if show_out_of_stock %}
-      <div class="urgency-indicator" style="color: {{ out_of_stock_box.iconColor }};">
-        <span style="font-size: 1.5em; margin-right: 4px;">{{ out_of_stock_box.icon }}</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      <div class="urgency-indicator" style="color: {{ out_of_stock_box.iconColor }}; display: flex; align-items: center;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 4px;">
           <circle cx="12" cy="12" r="10" class="urgency-circle" />
         </svg>
+        <p class="stock-counter__text" style="color: {{ out_of_stock_box.textColor }}; font-size: {% if out_of_stock_box.textSize == 'small' %}14px{% elsif out_of_stock_box.textSize == 'large' %}22px{% else %}18px{% endif %}; margin: 0 4px 0 0;">{{ out_of_stock_box.stockMessage }}</p>
+        <span style="font-size: 1.5em; margin-left: 4px;">{{ out_of_stock_box.icon }}</span>
       </div>
-      <p class="stock-counter__text" style="color: {{ out_of_stock_box.textColor }}; font-size: {% if out_of_stock_box.textSize == 'small' %}14px{% elsif out_of_stock_box.textSize == 'large' %}22px{% else %}18px{% endif %};">{{ out_of_stock_box.stockMessage }}</p>
     {% elsif show_only_one_left %}
-      <div class="urgency-indicator" style="color: {{ only_one_left_box.iconColor }};">
-        <span style="font-size: 1.5em; margin-right: 4px;">{{ only_one_left_box.icon }}</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      <div class="urgency-indicator" style="color: {{ only_one_left_box.iconColor }}; display: flex; align-items: center;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 4px;">
           <circle cx="12" cy="12" r="10" class="urgency-circle" />
         </svg>
+        <p class="stock-counter__text" style="color: {{ only_one_left_box.textColor }}; font-size: {% if only_one_left_box.textSize == 'small' %}14px{% elsif only_one_left_box.textSize == 'large' %}22px{% else %}18px{% endif %}; margin: 0 4px 0 0;">{{ only_one_left_box.stockMessage }}</p>
+        <span style="font-size: 1.5em; margin-left: 4px;">{{ only_one_left_box.icon }}</span>
       </div>
-      <p class="stock-counter__text" style="color: {{ only_one_left_box.textColor }}; font-size: {% if only_one_left_box.textSize == 'small' %}14px{% elsif only_one_left_box.textSize == 'large' %}22px{% else %}18px{% endif %};">{{ only_one_left_box.stockMessage }}</p>
     {% elsif show_low_stock %}
-      <div class="urgency-indicator" style="color: {{ low_stock_box.iconColor }};">
-        <span style="font-size: 1.5em; margin-right: 4px;">{{ low_stock_box.icon }}</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      <div class="urgency-indicator" style="color: {{ low_stock_box.iconColor }}; display: flex; align-items: center;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 4px;">
           <circle cx="12" cy="12" r="10" class="urgency-circle" />
         </svg>
+        {% assign message = low_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
+        <p class="stock-counter__text" style="color: {{ low_stock_box.textColor }}; font-size: {% if low_stock_box.textSize == 'small' %}14px{% elsif low_stock_box.textSize == 'large' %}22px{% else %}18px{% endif %}; margin: 0 4px 0 0;">{{ message }}</p>
+        <span style="font-size: 1.5em; margin-left: 4px;">{{ low_stock_box.icon }}</span>
       </div>
-      {% assign message = low_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
-      <p class="stock-counter__text" style="color: {{ low_stock_box.textColor }}; font-size: {% if low_stock_box.textSize == 'small' %}14px{% elsif low_stock_box.textSize == 'large' %}22px{% else %}18px{% endif %};">{{ message }}</p>
     {% elsif show_high_stock %}
-      <div class="urgency-indicator" style="color: {{ high_stock_box.iconColor }};">
-        <span style="font-size: 1.5em; margin-right: 4px;">{{ high_stock_box.icon }}</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      <div class="urgency-indicator" style="color: {{ high_stock_box.iconColor }}; display: flex; align-items: center;">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" style="margin-right: 4px;">
           <circle cx="12" cy="12" r="10" class="urgency-circle" />
         </svg>
+        {% assign message = high_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
+        <p class="stock-counter__text" style="color: {{ high_stock_box.textColor }}; font-size: {% if high_stock_box.textSize == 'small' %}14px{% elsif high_stock_box.textSize == 'large' %}22px{% else %}18px{% endif %}; margin: 0 4px 0 0;">{{ message }}</p>
+        <span style="font-size: 1.5em; margin-left: 4px;">{{ high_stock_box.icon }}</span>
       </div>
-      {% assign message = high_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
-      <p class="stock-counter__text" style="color: {{ high_stock_box.textColor }}; font-size: {% if high_stock_box.textSize == 'small' %}14px{% elsif high_stock_box.textSize == 'large' %}22px{% else %}18px{% endif %};">{{ message }}</p>
     {% endif %}
   </div>
 {% endif %}
