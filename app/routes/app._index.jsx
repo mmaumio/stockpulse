@@ -124,6 +124,7 @@ export const action = async ({ request }) => {
   const formData = await request.formData();
 
   console.log("=== ACTION DEBUG START ===");
+  console.log("Timestamp:", new Date().toISOString());
   console.log("Shop:", session.shop);
 
   // Get the new form data structure
@@ -298,10 +299,17 @@ export default function Index() {
   const [stockBoxes, setStockBoxes] = useState(loadedStockBoxes);
 
   const handleSave = () => {
-    console.log("Saving");
-    if (formRef.current) {
-      formRef.current.requestSubmit();
-    }
+    console.log("=== SAVE HANDLER TRIGGERED ===");
+    console.log("Current stockBoxes:", stockBoxes);
+    console.log("Current globalOptions:", globalOptions);
+    
+    const formData = new FormData();
+    formData.append('stockBoxes', JSON.stringify(stockBoxes));
+    formData.append('globalOptions', JSON.stringify(globalOptions));
+    
+    console.log("Submitting form data...");
+    submit(formData, { method: 'post' });
+    
     shopify.saveBar.hide('stock-counter-save-bar');
     setIsDirty(false);
   };
@@ -576,6 +584,51 @@ export default function Index() {
             </Banner>
           )}
 
+          {actionData?.status === "success" && (
+            <Banner
+              title="Settings saved successfully!"
+              status="success"
+              onDismiss={() => {}}
+            >
+              <p>Your stock counter settings have been saved to both the database and Shopify metafields.</p>
+            </Banner>
+          )}
+
+          {/* Debug Section */}
+          <Card sectioned>
+            <Text variant="headingMd" as="h3">Debug Information</Text>
+            <div style={{ marginTop: "10px" }}>
+              <Button
+                onClick={async () => {
+                  try {
+                    const response = await fetch('/api/debug');
+                    const data = await response.json();
+                    console.log('Debug data:', data);
+                    alert('Debug data logged to console. Check browser console for details.');
+                  } catch (error) {
+                    console.error('Debug error:', error);
+                    alert('Error fetching debug data: ' + error.message);
+                  }
+                }}
+              >
+                Check Database & Metafields
+              </Button>
+              <div style={{ marginTop: "10px" }}>
+                <Button
+                  onClick={() => {
+                    console.log("Manual save test triggered");
+                    const formData = new FormData();
+                    formData.append('stockBoxes', JSON.stringify(stockBoxes));
+                    formData.append('globalOptions', JSON.stringify(globalOptions));
+                    submit(formData, { method: 'post' });
+                  }}
+                >
+                  Test Manual Save
+                </Button>
+              </div>
+            </div>
+          </Card>
+
           {/* Global Options Row */}
           <Card sectioned>
             <FormLayout>
@@ -646,18 +699,12 @@ export default function Index() {
           </Card>
 
           {/* Four Polaris Boxes for Stock Counter Configurations */}
-          <form ref={formRef} method="POST">
-            <input 
-              type="hidden" 
-              name="stockBoxes" 
-              value={JSON.stringify(stockBoxes)} 
-            />
-            <input 
-              type="hidden" 
-              name="globalOptions" 
-              value={JSON.stringify(globalOptions)} 
-            />
-            <InlineGrid columns={2} gap="400">
+          {/* Debug: Log form data on render */}
+          {console.log("Form data being rendered:", {
+            stockBoxes: JSON.stringify(stockBoxes),
+            globalOptions: JSON.stringify(globalOptions)
+          })}
+          <InlineGrid columns={2} gap="400">
               {[0, 1, 2, 3].map((idx) => (
                 <Card key={idx} sectioned>
                   <Text variant="headingMd" as="h3">Stock Counter Box {idx + 1}</Text>
@@ -707,10 +754,6 @@ export default function Index() {
                 </Card>
               ))}
             </InlineGrid>
-          </form>
-
-          {/* Existing form and logic below will be replaced/updated in next steps */}
-          {/* <Card> ... */}
         </Layout.Section>
 
         <Layout.Section variant="oneThird">
