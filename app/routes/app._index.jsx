@@ -278,19 +278,15 @@ const textSizeOptions = [
 export default function Index() {
   const { stockBoxes: loadedStockBoxes, globalOptions: loadedGlobalOptions, collections } = useLoaderData();
   const actionData = useActionData();
-  // Remove ReactQuill and emoji picker state
-  // const [ReactQuill, setReactQuill] = useState(null);
-  // const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-  // const quillRef = useRef(null);
-  // Remove templateText from state management
+  
+  const shopify = useAppBridge();
+
   const [isDirty, setIsDirty] = useState(false);
-  const app = useAppBridge();
+  
   const formRef = useRef();
   // Store initial values for reset - moved after state declarations
   const initialBoxesRef = useRef(loadedStockBoxes);
   const initialGlobalOptionsRef = useRef(loadedGlobalOptions);
-
-  const shopify = useAppBridge();
 
   // Add state for global options
   const [globalOptions, setGlobalOptions] = useState(loadedGlobalOptions);
@@ -303,12 +299,12 @@ export default function Index() {
     console.log("Current stockBoxes:", stockBoxes);
     console.log("Current globalOptions:", globalOptions);
     
-    const formData = new FormData();
-    formData.append('stockBoxes', JSON.stringify(stockBoxes));
-    formData.append('globalOptions', JSON.stringify(globalOptions));
+    // const formData = new FormData();
+    // formData.append('stockBoxes', JSON.stringify(stockBoxes));
+    // formData.append('globalOptions', JSON.stringify(globalOptions));
     
-    console.log("Submitting form data...");
-    submit(formData, { method: 'post' });
+    // console.log("Submitting form data...");
+    // submit(formData, { method: 'post' });
     
     shopify.saveBar.hide('stock-counter-save-bar');
     setIsDirty(false);
@@ -557,20 +553,11 @@ export default function Index() {
       title="Stock Counter"
       subtitle="Configure how stock levels appear on your product pages"
       fullWidth
-    >
+    > 
+      <button onClick={() => shopify.saveBar.show('stock-counter-save-bar')}>
+        Show Save Bar
+      </button>
       <SaveBar id="stock-counter-save-bar">
-        <button 
-          className="save-button"
-          onClick={handleSave}
-        >
-          Save
-        </button>
-        <button 
-          className="discard-button"
-          onClick={handleDiscard}
-        >
-          Discard
-        </button>
       </SaveBar>
       <Layout>
         <Layout.Section>
