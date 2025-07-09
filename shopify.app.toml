@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "0248a7ca81b827df5b09c31c2936c10b"
-application_url = "https://open-artwork-analog-institute.trycloudflare.com"
+application_url = "https://metro-thongs-conventional-quantitative.trycloudflare.com"
 embedded = true
 name = "StockPulse"
 handle = "stockpulse-2"
@@ -27,9 +27,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://open-artwork-analog-institute.trycloudflare.com/auth/callback",
-  "https://open-artwork-analog-institute.trycloudflare.com/auth/shopify/callback",
-  "https://open-artwork-analog-institute.trycloudflare.com/api/auth/callback"
+  "https://metro-thongs-conventional-quantitative.trycloudflare.com/auth/callback",
+  "https://metro-thongs-conventional-quantitative.trycloudflare.com/auth/shopify/callback",
+  "https://metro-thongs-conventional-quantitative.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

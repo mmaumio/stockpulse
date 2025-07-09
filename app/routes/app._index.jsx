@@ -25,15 +25,21 @@ import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation, useSubmit } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
-import { useAppBridge } from "@shopify/app-bridge-react";
+import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
 
 export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
 
+  console.log("=== LOADER DEBUG START ===");
+  console.log("Shop:", session.shop);
+
   try {
+    console.log("Fetching settings from database...");
     const settings = await prisma.stockCounterSettings.findFirst({
       where: { shop: session.shop },
     });
+    
+    console.log("Database settings:", settings);
 
     // Fetch collections
     const collectionsResponse = await admin.graphql(
@@ -61,9 +67,15 @@ export const loader = async ({ request }) => {
       try {
         savedStockBoxes = settings.stockBoxes ? JSON.parse(settings.stockBoxes) : null;
         savedGlobalOptions = settings.globalOptions ? JSON.parse(settings.globalOptions) : null;
+        
+        console.log("Parsed saved data:");
+        console.log("savedStockBoxes:", JSON.stringify(savedStockBoxes, null, 2));
+        console.log("savedGlobalOptions:", JSON.stringify(savedGlobalOptions, null, 2));
       } catch (error) {
         console.error("Error parsing saved settings:", error);
       }
+    } else {
+      console.log("No settings found in database, using defaults");
     }
 
     const defaultStockBoxes = [
@@ -111,15 +123,26 @@ export const action = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
   const formData = await request.formData();
 
+  console.log("=== ACTION DEBUG START ===");
+  console.log("Shop:", session.shop);
+
   // Get the new form data structure
   const stockBoxesData = formData.get("stockBoxes");
   const globalOptionsData = formData.get("globalOptions");
+  
+  console.log("Raw form data:");
+  console.log("stockBoxesData:", stockBoxesData);
+  console.log("globalOptionsData:", globalOptionsData);
   
   let stockBoxes, globalOptions;
   
   try {
     stockBoxes = stockBoxesData ? JSON.parse(stockBoxesData) : [];
     globalOptions = globalOptionsData ? JSON.parse(globalOptionsData) : {};
+    
+    console.log("Parsed data:");
+    console.log("stockBoxes:", JSON.stringify(stockBoxes, null, 2));
+    console.log("globalOptions:", JSON.stringify(globalOptions, null, 2));
   } catch (error) {
     console.error("Error parsing form data:", error);
     return json({
@@ -131,12 +154,16 @@ export const action = async ({ request }) => {
 
   try {
     // Save to SQLite database
+    console.log("Checking existing settings in database...");
     const existingSettings = await prisma.stockCounterSettings.findFirst({
       where: { shop: session.shop },
     });
+    
+    console.log("Existing settings:", existingSettings);
 
     let dbResult;
     if (existingSettings) {
+      console.log("Updating existing settings...");
       dbResult = await prisma.stockCounterSettings.update({
         where: { id: existingSettings.id },
         data: {
@@ -146,6 +173,7 @@ export const action = async ({ request }) => {
         },
       });
     } else {
+      console.log("Creating new settings...");
       dbResult = await prisma.stockCounterSettings.create({
         data: {
           shop: session.shop,
@@ -154,8 +182,11 @@ export const action = async ({ request }) => {
         },
       });
     }
+    
+    console.log("Database result:", dbResult);
 
     // Get Shop Global ID for metafields
+    console.log("Getting shop ID for metafields...");
     const shopResponse = await admin.graphql(`
       {
         currentAppInstallation {
@@ -165,6 +196,7 @@ export const action = async ({ request }) => {
     `);
     const dataCurrentApp = await shopResponse.json();
     const shopId = dataCurrentApp.data.currentAppInstallation.id;
+    console.log("Shop ID for metafields:", shopId);
 
     // Save to Shopify metafields
     const metafieldValue = {
@@ -172,7 +204,10 @@ export const action = async ({ request }) => {
       globalOptions,
       updatedAt: new Date().toISOString()
     };
+    
+    console.log("Metafield value to save:", JSON.stringify(metafieldValue, null, 2));
 
+    console.log("Saving to Shopify metafields...");
     const response = await admin.graphql(
       `#graphql
       mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
@@ -207,6 +242,7 @@ export const action = async ({ request }) => {
     );
 
     const responseJson = await response.json();
+    console.log("Metafields response:", JSON.stringify(responseJson, null, 2));
 
     return json({ 
       status: "success", 
@@ -253,7 +289,7 @@ export default function Index() {
   const initialBoxesRef = useRef(loadedStockBoxes);
   const initialGlobalOptionsRef = useRef(loadedGlobalOptions);
 
-
+  const shopify = useAppBridge();
 
   // Add state for global options
   const [globalOptions, setGlobalOptions] = useState(loadedGlobalOptions);
@@ -266,9 +302,7 @@ export default function Index() {
     if (formRef.current) {
       formRef.current.requestSubmit();
     }
-    app.dispatch({
-      type: 'HIDE_CONTEXTUAL_SAVE_BAR',
-    });
+    shopify.saveBar.hide('stock-counter-save-bar');
     setIsDirty(false);
   };
 
@@ -276,37 +310,20 @@ export default function Index() {
     console.log("Discarding");
     setStockBoxes(initialBoxesRef.current);
     setGlobalOptions(initialGlobalOptionsRef.current);
-    app.dispatch({
-      type: 'HIDE_CONTEXTUAL_SAVE_BAR',
-    });
+    shopify.saveBar.hide('stock-counter-save-bar');
     setIsDirty(false);
   };
 
   // Show save bar when isDirty changes
   useEffect(() => {
-    if (isDirty && app) {
+    if (isDirty && shopify) {
       console.log('Showing save bar');
-      app.dispatch({
-        type: 'SHOW_CONTEXTUAL_SAVE_BAR',
-        payload: {
-          message: 'Unsaved changes',
-          saveAction: {
-            label: 'Save',
-            onAction: handleSave,
-          },
-          discardAction: {
-            label: 'Discard',
-            onAction: handleDiscard,
-          },
-        },
-      });
-    } else if (app) {
+      shopify.saveBar.show('stock-counter-save-bar');
+    } else if (shopify) {
       console.log('Hiding save bar');
-      app.dispatch({
-        type: 'HIDE_CONTEXTUAL_SAVE_BAR',
-      });
+      shopify.saveBar.hide('stock-counter-save-bar');
     }
-  }, [isDirty, app]);
+  }, [isDirty, shopify]);
 
   const navigation = useNavigation();
   const [showProductPicker, setShowProductPicker] = useState(false);
@@ -503,6 +520,25 @@ export default function Index() {
           .speed-slow { animation-duration: 3s !important; }
           .speed-regular { animation-duration: 2s !important; }
           .speed-fast { animation-duration: 1s !important; }
+          
+          .save-button {
+            background-color: #008060;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            margin-right: 8px;
+            cursor: pointer;
+          }
+          
+          .discard-button {
+            background-color: transparent;
+            color: #202223;
+            border: 1px solid #c9cccf;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+          }
         `}</style>
       </div>
     );
@@ -514,7 +550,20 @@ export default function Index() {
       subtitle="Configure how stock levels appear on your product pages"
       fullWidth
     >
-
+      <SaveBar id="stock-counter-save-bar">
+        <button 
+          className="save-button"
+          onClick={handleSave}
+        >
+          Save
+        </button>
+        <button 
+          className="discard-button"
+          onClick={handleDiscard}
+        >
+          Discard
+        </button>
+      </SaveBar>
       <Layout>
         <Layout.Section>
           {actionData?.status === "error" && (
