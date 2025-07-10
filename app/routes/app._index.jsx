@@ -269,12 +269,6 @@ const defaultBox = {
   textSize: "medium",
 };
 
-const textSizeOptions = [
-  { label: "Small", value: "small" },
-  { label: "Medium", value: "medium" },
-  { label: "Large", value: "large" },
-];
-
 export default function Index() {
   const { stockBoxes: loadedStockBoxes, globalOptions: loadedGlobalOptions, collections } = useLoaderData();
   const actionData = useActionData();
@@ -446,7 +440,8 @@ export default function Index() {
       }}>
         <Text variant="headingMd" as="h3">Live Preview</Text>
         {stockBoxes.map((box, idx) => (
-          <Card key={idx} sectioned>
+          <div key={idx} style={{ margin: '20px' }}>
+            <Card sectioned>
             <Text variant="headingSm" as="h4">Stock Counter Box {idx + 1}</Text>
             {box.enabled ? (
               <div 
@@ -457,12 +452,15 @@ export default function Index() {
                   alignItems: "center", 
                   gap: "8px",
                   color: box.textColor,
-                  fontSize: box.textSize === 'small' ? '14px' : box.textSize === 'large' ? '22px' : '18px'
+                  fontSize: (box.textSize ? box.textSize : 20) + 'px'
                 }}
               >
-                <span style={{ fontSize: '1.5em', marginRight: 4 }}>{box.icon}</span>
-                <div className={`urgency-indicator${globalOptions.animationStyle !== 'none' ? ` animate-${globalOptions.animationStyle} speed-${globalOptions.animationSpeed}` : ''}`} style={{ color: box.iconColor }}>
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <div 
+                  key={`${globalOptions.animationStyle}-${globalOptions.animationSpeed}-${idx}`}
+                  className={`urgency-indicator${globalOptions.animationStyle !== 'none' ? ` animate-${globalOptions.animationStyle} speed-${globalOptions.animationSpeed}` : ''}`}
+                  style={{ color: box.iconColor }}
+                >
+                  <svg viewBox="0 0 24 24" width={box.pulseIconSize ? box.pulseIconSize : 20} height={box.pulseIconSize ? box.pulseIconSize : 20} fill="currentColor">
                     <circle cx="12" cy="12" r="10" className="urgency-circle" />
                   </svg>
                 </div>
@@ -471,7 +469,8 @@ export default function Index() {
             ) : (
               <Text color="subdued">Disabled</Text>
             )}
-          </Card>
+            </Card>
+          </div>
         ))}
         <div style={{ marginTop: "20px" }}>
           <Text variant="bodyMd" as="p" color="subdued">
@@ -593,10 +592,9 @@ export default function Index() {
                   try {
                     const response = await fetch('/api/debug');
                     const data = await response.json();
-                    console.log('Debug data:', data);
+                    
                     alert('Debug data logged to console. Check browser console for details.');
                   } catch (error) {
-                    console.error('Debug error:', error);
                     alert('Error fetching debug data: ' + error.message);
                   }
                 }}
@@ -606,7 +604,6 @@ export default function Index() {
               <div style={{ marginTop: "10px" }}>
                 <Button
                   onClick={() => {
-                    console.log("Manual save test triggered");
                     const formData = new FormData();
                     formData.append('stockBoxes', JSON.stringify(stockBoxes));
                     formData.append('globalOptions', JSON.stringify(globalOptions));
@@ -701,81 +698,85 @@ export default function Index() {
               { title: "Low Stock", idx: 2 },
               { title: "High in Stock", idx: 3 },
             ].map(({ title, idx }) => (
-              <Card key={idx} sectioned>
-                <Text variant="headingMd" as="h3">{title}</Text>
-                <FormLayout>
-                  <Checkbox
-                    label="Enabled"
-                    checked={stockBoxes[idx].enabled}
-                    onChange={val => handleBoxChange(idx, 'enabled', val)}
-                  />
-                  {!stockBoxes[idx].enabled && (
-                    <Text color="subdued">Disabled</Text>
-                  )}
-                  <Select
-                    label="Icon"
-                    options={iconOptions.map(opt => ({ label: `${opt.label} ${opt.value}`, value: opt.value }))}
-                    value={stockBoxes[idx].icon}
-                    onChange={val => handleBoxChange(idx, 'icon', val)}
-                  />
-                  {idx === 2 && (
-                    <TextField
-                      label="Low Stock Threshold"
-                      type="number"
-                      value={stockBoxes[idx].stockLevel.toString()}
-                      onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                      helpText="Show this message when stock is less than or equal to this value."
+              <div key={idx} style={{ margin: '20px' }}>
+                <Card sectioned>
+                  <Text variant="headingMd" as="h3">{title}</Text>
+                  <FormLayout>
+                    <Checkbox
+                      label="Enabled"
+                      checked={stockBoxes[idx].enabled}
+                      onChange={val => handleBoxChange(idx, 'enabled', val)}
                     />
-                  )}
-                  {idx === 3 && (
+                    {!stockBoxes[idx].enabled && (
+                      <Text color="subdued">Disabled</Text>
+                    )}
+                    {idx === 2 && (
+                      <TextField
+                        label="Low Stock Threshold"
+                        type="number"
+                        value={stockBoxes[idx].stockLevel.toString()}
+                        onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                        helpText="Show this message when stock is less than or equal to this value."
+                      />
+                    )}
+                    {idx === 3 && (
+                      <TextField
+                        label="High Stock Threshold"
+                        type="number"
+                        value={stockBoxes[idx].stockLevel.toString()}
+                        onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                        helpText="Show this message when stock is greater than this value."
+                      />
+                    )}
+                    {(idx !== 2 && idx !== 3) && (
+                      <TextField
+                        label={idx === 0 ? "Stock Level (fixed)" : "Stock Level (fixed)"}
+                        type="number"
+                        value={stockBoxes[idx].stockLevel.toString()}
+                        onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                        disabled={true}
+                      />
+                    )}
                     <TextField
-                      label="High Stock Threshold"
-                      type="number"
-                      value={stockBoxes[idx].stockLevel.toString()}
-                      onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                      helpText="Show this message when stock is greater than this value."
+                      label={
+                        idx === 0 ? "Message when out of stock."
+                        : idx === 1 ? "Message when stock = 1"
+                        : idx === 2 ? "Message when stock is low."
+                        : idx === 3 ? "Message when stock is high."
+                        : "Stock Message"
+                      }
+                      value={stockBoxes[idx].stockMessage}
+                      onChange={val => handleBoxChange(idx, 'stockMessage', val)}
                     />
-                  )}
-                  {(idx !== 2 && idx !== 3) && (
                     <TextField
-                      label={idx === 0 ? "Stock Level (fixed)" : "Stock Level (fixed)"}
-                      type="number"
-                      value={stockBoxes[idx].stockLevel.toString()}
-                      onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                      disabled={true}
+                      label="Icon Color"
+                      type="color"
+                      value={stockBoxes[idx].iconColor}
+                      onChange={val => handleBoxChange(idx, 'iconColor', val)}
                     />
-                  )}
-                  <TextField
-                    label={
-                      idx === 0 ? "Message when out of stock."
-                      : idx === 1 ? "Message when stock = 1"
-                      : idx === 2 ? "Message when stock is low."
-                      : idx === 3 ? "Message when stock is high."
-                      : "Stock Message"
-                    }
-                    value={stockBoxes[idx].stockMessage}
-                    onChange={val => handleBoxChange(idx, 'stockMessage', val)}
-                  />
-                  <TextField
-                    label="Icon Color"
-                    type="color"
-                    value={stockBoxes[idx].iconColor}
-                    onChange={val => handleBoxChange(idx, 'iconColor', val)}
-                  />
-                  <TextField
-                    label="Text Color"
-                    type="color"
-                    value={stockBoxes[idx].textColor}
-                    onChange={val => handleBoxChange(idx, 'textColor', val)}
-                  />
-                  <Select
-                    label="Text Size"
-                    options={textSizeOptions}
-                    value={stockBoxes[idx].textSize}
-                    onChange={val => handleBoxChange(idx, 'textSize', val)}
-                  />
-                </FormLayout>
-              </Card>
+                    <TextField
+                      label="Text Color"
+                      type="color"
+                      value={stockBoxes[idx].textColor}
+                      onChange={val => handleBoxChange(idx, 'textColor', val)}
+                    />
+                    <TextField
+                      label="Text Size (px)"
+                      type="number"
+                      value={stockBoxes[idx].textSize ? stockBoxes[idx].textSize.toString() : '20'}
+                      onChange={val => handleBoxChange(idx, 'textSize', parseInt(val) || 20)}
+                      helpText="Font size in pixels. Default is 20."
+                    />
+                    <TextField
+                      label="Pulse Icon Size (px)"
+                      type="number"
+                      value={stockBoxes[idx].pulseIconSize ? stockBoxes[idx].pulseIconSize.toString() : '20'}
+                      onChange={val => handleBoxChange(idx, 'pulseIconSize', parseInt(val) || 20)}
+                      helpText="Size of the urgency indicator icon in pixels. Default is 20."
+                    />
+                  </FormLayout>
+                </Card>
+              </div>
             ))}
             </InlineGrid>
         </Layout.Section>
