@@ -283,7 +283,10 @@ export default function Index() {
   const initialGlobalOptionsRef = useRef(loadedGlobalOptions);
 
   // Add state for global options
-  const [globalOptions, setGlobalOptions] = useState(loadedGlobalOptions);
+  const [globalOptions, setGlobalOptions] = useState({
+    ...loadedGlobalOptions,
+    animationStyle: loadedGlobalOptions.animationStyle || 'vibrant',
+  });
 
   // Add state for 4 stock counter boxes, with icon and default stockLevel for box 1 and 2
   const [stockBoxes, setStockBoxes] = useState(loadedStockBoxes);
@@ -457,12 +460,15 @@ export default function Index() {
               >
                 <div 
                   key={`${globalOptions.animationStyle}-${globalOptions.animationSpeed}-${idx}`}
-                  className={`urgency-indicator${globalOptions.animationStyle !== 'none' ? ` animate-${globalOptions.animationStyle} speed-${globalOptions.animationSpeed}` : ''}`}
+                  className="urgency-indicator"
                   style={{ color: box.iconColor }}
                 >
-                  <svg viewBox="0 0 24 24" width={box.pulseIconSize ? box.pulseIconSize : 20} height={box.pulseIconSize ? box.pulseIconSize : 20} fill="currentColor">
-                    <circle cx="12" cy="12" r="10" className="urgency-circle" />
-                  </svg>
+                  {globalOptions.animationStyle === 'vibrant' && (
+                    <div className="vibrant" style={{ width: box.pulseIconSize ? box.pulseIconSize : 20, height: box.pulseIconSize ? box.pulseIconSize : 20, backgroundColor: box.iconColor }} />
+                  )}
+                  {globalOptions.animationStyle === 'ripple' && (
+                    <div className="ripple" style={{ width: box.pulseIconSize ? box.pulseIconSize : 20, height: box.pulseIconSize ? box.pulseIconSize : 20, backgroundColor: box.iconColor, borderColor: box.iconColor }} />
+                  )}
                 </div>
                 <span>{box.stockMessage.replace(/\[quantity\]/g, box.stockLevel)}</span>
               </div>
@@ -537,6 +543,52 @@ export default function Index() {
             padding: 8px 16px;
             border-radius: 4px;
             cursor: pointer;
+          }
+          .vibrant {
+            border-radius: 50%;
+            background-color: currentColor;
+            box-shadow: 0 0 0 0 currentColor;
+            animation: anim-vibrant 2s infinite;
+            display: inline-block;
+            position: relative;
+          }
+          @keyframes anim-vibrant {
+            0% {
+              box-shadow: 0 0 0 0 currentColor;
+            }
+            70% {
+              box-shadow: 0 0 0 0.6rem rgba(0, 0, 0, 0);
+            }
+            100% {
+              box-shadow: 0 0 0 0 currentColor;
+            }
+          }
+          .ripple {
+            border-radius: 50%;
+            background-color: currentColor;
+            position: relative;
+            display: inline-block;
+          }
+          .ripple:before {
+            content: "";
+            width: 140%;
+            height: 140%;
+            position: absolute;
+            border-radius: 50%;
+            top: -20%;
+            left: -20%;
+            border: 2px solid currentColor;
+            animation: anim-ripple 2s infinite;
+          }
+          @keyframes anim-ripple {
+            from {
+              opacity: 1;
+              transform: scale3d(0.75, 0.75, 1);
+            }
+            to {
+              opacity: 0;
+              transform: scale3d(1.25, 1.25, 1);
+            }
           }
         `}</style>
       </div>
@@ -622,12 +674,8 @@ export default function Index() {
               <ChoiceList
                 title="Animation Style"
                 choices={[
-                  {label: "None", value: "none"},
-                  {label: "Bounce", value: "bounce"},
-                  {label: "Flash", value: "flash"},
-                  {label: "Pulse", value: "pulse"},
-                  {label: "Swing", value: "swing"},
-                  {label: "Heart Beat", value: "heartBeat"}
+                  {label: "Vibrant", value: "vibrant"},
+                  {label: "Ripple", value: "ripple"},
                 ]}
                 selected={[globalOptions.animationStyle]}
                 onChange={handleAnimationStyleChange}
