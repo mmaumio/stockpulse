@@ -278,6 +278,7 @@ export default function Index() {
   const navigate = useNavigate();
 
   const [isDirty, setIsDirty] = useState(false);
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false);
   
   const formRef = useRef();
   // Store initial values for reset - moved after state declarations
@@ -419,6 +420,12 @@ export default function Index() {
   useEffect(() => {
     if (actionData?.status === "success") {
       setIsDirty(false);
+      setShowSuccessMessage(true);
+      // Auto-hide success message after 3 seconds
+      const timer = setTimeout(() => {
+        setShowSuccessMessage(false);
+      }, 3000);
+      return () => clearTimeout(timer);
     }
   }, [actionData]);
 
@@ -450,8 +457,12 @@ export default function Index() {
         borderRadius: "8px",
         position: "sticky",
         top: "20px",
-        maxHeight: "calc(100vh - 40px)",
-        overflowY: "auto"
+        maxHeight: "calc(100vh - 120px)",
+        overflowY: "auto",
+        height: "fit-content",
+        alignSelf: "flex-start",
+        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
+        border: "1px solid #e1e3e5"
       }}>
         <Text variant="headingMd" as="h3">Live Preview</Text>
         {stockBoxes.map((box, idx) => (
@@ -897,40 +908,58 @@ export default function Index() {
       )}
       
       {/* Sticky Save Bar */}
-      {isDirty && (
+      {(isDirty || showSuccessMessage) && (
         <div style={{
           position: 'fixed',
           bottom: 0,
           left: 0,
           right: 0,
-          backgroundColor: 'white',
-          borderTop: '1px solid #e1e3e5',
+          backgroundColor: showSuccessMessage ? '#f0f9f4' : 'white',
+          borderTop: `1px solid ${showSuccessMessage ? '#50b83c' : '#e1e3e5'}`,
           padding: '16px 24px',
           zIndex: 1000,
           boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)',
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center'
+          alignItems: 'center',
+          transition: 'all 0.3s ease'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Text variant="bodyMd" color="subdued">
-              You have unsaved changes
-            </Text>
+            {showSuccessMessage ? (
+              <Text variant="bodyMd" color="success">
+                ✅ Settings saved successfully!
+              </Text>
+            ) : (
+              <Text variant="bodyMd" color="subdued">
+                You have unsaved changes
+              </Text>
+            )}
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
-            <Button
-              onClick={handleDiscard}
-              variant="plain"
-            >
-              Discard
-            </Button>
-            <Button
-              onClick={handleSave}
-              primary
-              loading={navigation.state === "submitting"}
-            >
-              Save changes
-            </Button>
+            {showSuccessMessage ? (
+              <Button
+                onClick={() => setShowSuccessMessage(false)}
+                variant="plain"
+              >
+                Dismiss
+              </Button>
+            ) : (
+              <>
+                <Button
+                  onClick={handleDiscard}
+                  variant="plain"
+                >
+                  Discard
+                </Button>
+                <Button
+                  onClick={handleSave}
+                  primary
+                  loading={navigation.state === "submitting"}
+                >
+                  Save changes
+                </Button>
+              </>
+            )}
           </div>
         </div>
       )}
