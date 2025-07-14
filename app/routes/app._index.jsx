@@ -19,10 +19,11 @@ import {
   Loading,
   ColorPicker,
   InlineGrid,
-  Checkbox
+  Checkbox,
+  ButtonGroup
 } from "@shopify/polaris";
 import { json } from "@remix-run/node";
-import { Form, useActionData, useLoaderData, useNavigation, useSubmit } from "@remix-run/react";
+import { Form, useActionData, useLoaderData, useNavigation, useSubmit, useNavigate } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
@@ -274,6 +275,7 @@ export default function Index() {
   const actionData = useActionData();
   
   const shopify = useAppBridge();
+  const navigate = useNavigate();
 
   const [isDirty, setIsDirty] = useState(false);
   
@@ -646,19 +648,8 @@ export default function Index() {
       title="Stock Counter"
       subtitle="Configure how stock levels appear on your product pages"
       fullWidth
-      primaryAction={{
-        content: "Save",
-        onAction: handleSave,
-        disabled: !isDirty,
-      }}
-      secondaryActions={[
-        {
-          content: "Discard",
-          onAction: handleDiscard,
-          disabled: !isDirty,
-        },
-      ]}
     >
+      
       <Layout>
         <Layout.Section>
           {actionData?.status === "error" && (
@@ -681,38 +672,6 @@ export default function Index() {
             </Banner>
           )}
 
-          {/* Debug Section */}
-          <Card sectioned>
-            <Text variant="headingMd" as="h3">Debug Information</Text>
-            <div style={{ marginTop: "10px" }}>
-              <Button
-                onClick={async () => {
-                  try {
-                    const response = await fetch('/api/debug');
-                    const data = await response.json();
-                    
-                    alert('Debug data logged to console. Check browser console for details.');
-                  } catch (error) {
-                    alert('Error fetching debug data: ' + error.message);
-                  }
-                }}
-              >
-                Check Database & Metafields
-              </Button>
-              <div style={{ marginTop: "10px" }}>
-                <Button
-                  onClick={() => {
-                    const formData = new FormData();
-                    formData.append('stockBoxes', JSON.stringify(stockBoxes));
-                    formData.append('globalOptions', JSON.stringify(globalOptions));
-                    submit(formData, { method: 'post' });
-                  }}
-                >
-                  Test Manual Save
-                </Button>
-              </div>
-            </div>
-          </Card>
 
           {/* Global Options Row */}
           <Card sectioned>
@@ -920,6 +879,45 @@ export default function Index() {
             )}
           </Modal.Section>
         </Modal>
+      )}
+      
+      {/* Sticky Save Bar */}
+      {isDirty && (
+        <div style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          backgroundColor: 'white',
+          borderTop: '1px solid #e1e3e5',
+          padding: '16px 24px',
+          zIndex: 1000,
+          boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Text variant="bodyMd" color="subdued">
+              You have unsaved changes
+            </Text>
+          </div>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <Button
+              onClick={handleDiscard}
+              variant="plain"
+            >
+              Discard
+            </Button>
+            <Button
+              onClick={handleSave}
+              primary
+              loading={navigation.state === "submitting"}
+            >
+              Save changes
+            </Button>
+          </div>
+        </div>
       )}
     </Page>
   );

@@ -82,7 +82,7 @@ class StockCounter {
       const message = matchingBox.stockMessage.replace(/\[quantity\]/g, quantity);
       textElement.textContent = message;
       
-      this.container.style.display = '';
+        this.container.style.display = '';
     } else {
       this.container.style.display = 'none';
     }

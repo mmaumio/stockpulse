@@ -88,8 +88,8 @@
           {% elsif globalOptions.animationStyle == 'ripple' %}
             <div class="ripple speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ out_of_stock_box.pulseIconSize | default: 20 }}px; height:{{ out_of_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ out_of_stock_box.iconColor }}; border-color: {{ out_of_stock_box.iconColor }};"></div>
           {% endif %}
-        <p class="stock-counter__text" style="color: {{ out_of_stock_box.textColor }}; font-size: {{ out_of_stock_box.textSize | default: 20 }}px; margin: 0;">{{ out_of_stock_box.stockMessage }}</p>
       </div>
+      <span class="stock-counter__text" style="color: {{ out_of_stock_box.textColor }}; font-size: {{ out_of_stock_box.textSize | default: 20 }}px; margin: 0;">{{ out_of_stock_box.stockMessage }}</span>
     {% elsif show_only_one_left %}
       <div class="urgency-indicator" style="color: {{ only_one_left_box.iconColor }}; display: flex; align-items: center;">
           {% if globalOptions.animationStyle == 'vibrant' %}
@@ -97,8 +97,8 @@
           {% elsif globalOptions.animationStyle == 'ripple' %}
             <div class="ripple" style="width:{{ only_one_left_box.pulseIconSize | default: 20 }}px; height:{{ only_one_left_box.pulseIconSize | default: 20 }}px; background-color: {{ only_one_left_box.iconColor }}; border-color: {{ only_one_left_box.iconColor }};"></div>
           {% endif %}
-        <p class="stock-counter__text" style="color: {{ only_one_left_box.textColor }}; font-size: {{ only_one_left_box.textSize | default: 20 }}px; margin: 0;">{{ only_one_left_box.stockMessage }}</p>
       </div>
+      <span class="stock-counter__text" style="color: {{ only_one_left_box.textColor }}; font-size: {{ only_one_left_box.textSize | default: 20 }}px; margin: 0;">{{ only_one_left_box.stockMessage }}</span>
     {% elsif show_low_stock %}
       <div class="urgency-indicator" style="color: {{ low_stock_box.iconColor }}; display: flex; align-items: center;">
         {% assign message = low_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
@@ -107,8 +107,8 @@
           {% elsif globalOptions.animationStyle == 'ripple' %}
             <div class="ripple" style="width:{{ low_stock_box.pulseIconSize | default: 20 }}px; height:{{ low_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ low_stock_box.iconColor }}; border-color: {{ low_stock_box.iconColor }};"></div>
           {% endif %}
-        <p class="stock-counter__text" style="color: {{ low_stock_box.textColor }}; font-size: {{ low_stock_box.textSize | default: 20 }}px; margin: 0;">{{ message }}</p>
       </div>
+      <span class="stock-counter__text" style="color: {{ low_stock_box.textColor }}; font-size: {{ low_stock_box.textSize | default: 20 }}px; margin: 0;">{{ message }}</span>
     {% elsif show_high_stock %}
       <div class="urgency-indicator" style="color: {{ high_stock_box.iconColor }}; display: flex; align-items: center;">
         {% assign message = high_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
@@ -117,8 +117,8 @@
           {% elsif globalOptions.animationStyle == 'ripple' %}
             <div class="ripple" style="width:{{ high_stock_box.pulseIconSize | default: 20 }}px; height:{{ high_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ high_stock_box.iconColor }}; border-color: {{ high_stock_box.iconColor }};"></div>
           {% endif %}
-        <p class="stock-counter__text" style="color: {{ high_stock_box.textColor }}; font-size: {{ high_stock_box.textSize | default: 20 }}px; margin: 0;">{{ message }}</p>
       </div>
+      <span class="stock-counter__text" style="color: {{ high_stock_box.textColor }}; font-size: {{ high_stock_box.textSize | default: 20 }}px; margin: 0;">{{ message }}</span>
     {% endif %}
   </div>
 {% endif %}
@@ -261,7 +261,7 @@
     }
 
     /* Add the pulse, vibrate, and ripple animation CSS */
-    .vibrant {
+    .stock-counter .vibrant {
       border-radius: 50%;
       background-color: currentColor;
       box-shadow: 0 0 0 0 currentColor;
@@ -280,13 +280,13 @@
         box-shadow: 0 0 0 0 currentColor;
       }
     }
-    .ripple {
+    .stock-counter .ripple {
       border-radius: 50%;
       background-color: currentColor;
       position: relative;
       display: inline-block;
     }
-    .ripple:before {
+    .stock-counter .ripple:before {
       content: "";
       width: 140%;
       height: 140%;
