@@ -648,8 +648,19 @@ export default function Index() {
       title="Stock Counter"
       subtitle="Configure how stock levels appear on your product pages"
       fullWidth
+      primaryAction={{
+        content: "Save",
+        onAction: handleSave,
+        disabled: !isDirty,
+      }}
+      secondaryActions={[
+        {
+          content: "Discard",
+          onAction: handleDiscard,
+          disabled: !isDirty,
+        },
+      ]}
     >
-      
       <Layout>
         <Layout.Section>
           {actionData?.status === "error" && (
@@ -668,7 +679,6 @@ export default function Index() {
               status="success"
               onDismiss={() => {}}
             >
-              <p>Your stock counter settings have been saved to both the database and Shopify metafields.</p>
             </Banner>
           )}
 
