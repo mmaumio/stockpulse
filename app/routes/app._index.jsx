@@ -19,9 +19,9 @@ import {
   Loading,
   ColorPicker,
   InlineGrid,
-  Checkbox,
   ButtonGroup
 } from "@shopify/polaris";
+import { Knob } from "../components/Knob";
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation, useSubmit, useNavigate } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
@@ -765,11 +765,16 @@ export default function Index() {
                 <Card sectioned>
                   <Text variant="headingMd" as="h3">{title}</Text>
                   <FormLayout>
-                    <Checkbox
-                      label="Enable"
-                      checked={stockBoxes[idx].enabled}
-                      onChange={val => handleBoxChange(idx, 'enabled', val)}
-                    />
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                      <Text as="p" variant="bodyMd">
+                        Enable
+                      </Text>
+                      <Knob
+                        selected={stockBoxes[idx].enabled}
+                        ariaLabel={`Enable ${title} stock counter`}
+                        onClick={() => handleBoxChange(idx, 'enabled', !stockBoxes[idx].enabled)}
+                      />
+                    </div>
                     <InlineGrid columns={2} gap="400">
                       {idx === 2 && (
                         <TextField
