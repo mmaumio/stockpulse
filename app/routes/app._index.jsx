@@ -695,69 +695,72 @@ export default function Index() {
 
 
           {/* Global Options Row */}
-          <Card sectioned>
-            <FormLayout>
-              <ChoiceList
-                title="Animation Style"
-                choices={[
-                  {label: "Vibrant", value: "vibrant"},
-                  {label: "Ripple", value: "ripple"},
-                ]}
-                selected={[globalOptions.animationStyle]}
-                onChange={handleAnimationStyleChange}
-              />
-              {globalOptions.animationStyle !== 'none' && (
+          <div style={{ margin: '20px' }}>
+            <Card sectioned>
+              <Text variant="headingMd" as="h3" style={{ marginBottom: '20px' }}>Global Settings</Text>
+              <FormLayout>
                 <ChoiceList
-                  title="Animation Speed"
+                  title="Animation Style"
                   choices={[
-                    {label: "Slow", value: "slow"},
-                    {label: "Regular", value: "regular"},
-                    {label: "Fast", value: "fast"}
+                    {label: "Vibrant", value: "vibrant"},
+                    {label: "Ripple", value: "ripple"},
                   ]}
-                  selected={[globalOptions.animationSpeed]}
-                  onChange={handleAnimationSpeedChange}
+                  selected={[globalOptions.animationStyle]}
+                  onChange={handleAnimationStyleChange}
                 />
-              )}
-              <ChoiceList
-                title="Apply Stock Counter To"
-                choices={[
-                  {label: "All Products", value: "all"},
-                  {label: "Specific Collection", value: "collection"},
-                  {label: "Specific Product", value: "product"}
-                ]}
-                selected={[globalOptions.targetType]}
-                onChange={handleTargetTypeChange}
-              />
-              {globalOptions.targetType === "collection" && (
-                <Select
-                  label="Select Collection"
-                  options={collections.map(collection => ({
-                    label: collection.title,
-                    value: collection.id
-                  }))}
-                  onChange={handleCollectionSelect}
-                  value={globalOptions.targetId || ""}
-                  name="targetId"
+                {globalOptions.animationStyle !== 'none' && (
+                  <ChoiceList
+                    title="Animation Speed"
+                    choices={[
+                      {label: "Slow", value: "slow"},
+                      {label: "Regular", value: "regular"},
+                      {label: "Fast", value: "fast"}
+                    ]}
+                    selected={[globalOptions.animationSpeed]}
+                    onChange={handleAnimationSpeedChange}
+                  />
+                )}
+                <ChoiceList
+                  title="Apply Stock Counter To"
+                  choices={[
+                    {label: "All Products", value: "all"},
+                    {label: "Specific Collection", value: "collection"},
+                    {label: "Specific Product", value: "product"}
+                  ]}
+                  selected={[globalOptions.targetType]}
+                  onChange={handleTargetTypeChange}
                 />
-              )}
-              {globalOptions.targetType === "product" && (
-                <div>
-                  <Button
-                    onClick={() => {
-                      setShowProductPicker(true);
-                    }}
-                  >
-                    Select Product
-                  </Button>
-                  {globalOptions.targetTitle && (
-                    <Text as="p" variant="bodyMd">
-                      Selected: {globalOptions.targetTitle}
-                    </Text>
-                  )}
-                </div>
-              )}
-            </FormLayout>
-          </Card>
+                {globalOptions.targetType === "collection" && (
+                  <Select
+                    label="Select Collection"
+                    options={collections.map(collection => ({
+                      label: collection.title,
+                      value: collection.id
+                    }))}
+                    onChange={handleCollectionSelect}
+                    value={globalOptions.targetId || ""}
+                    name="targetId"
+                  />
+                )}
+                {globalOptions.targetType === "product" && (
+                  <div>
+                    <Button
+                      onClick={() => {
+                        setShowProductPicker(true);
+                      }}
+                    >
+                      Select Product
+                    </Button>
+                    {globalOptions.targetTitle && (
+                      <Text as="p" variant="bodyMd">
+                        Selected: {globalOptions.targetTitle}
+                      </Text>
+                    )}
+                  </div>
+                )}
+              </FormLayout>
+            </Card>
+          </div>
 
           {/* Four Polaris Boxes for Stock Counter Configurations */}
           {/* Debug: Log form data on render */}
@@ -778,7 +781,6 @@ export default function Index() {
                   <FormLayout>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                       <Text as="p" variant="bodyMd">
-                        Enable
                       </Text>
                       <Knob
                         selected={stockBoxes[idx].enabled}
