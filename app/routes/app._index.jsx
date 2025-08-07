@@ -28,6 +28,18 @@ import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
 
+const Placeholder = ({height = 'auto', width = 'auto'}) => {
+  return (
+    <div
+      style={{
+        display: 'inherit',
+        height: height ?? undefined,
+        width: width ?? undefined,
+      }}
+    />
+  );
+};
+
 export const loader = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
 
@@ -466,7 +478,7 @@ export default function Index() {
       }}>
         <Text variant="headingMd" as="h3">Live Preview</Text>
         {stockBoxes.map((box, idx) => (
-          <div key={idx} style={{ margin: '20px' }}>
+          <div key={idx} style={{ margin: '20px 0' }}>
             <Card sectioned>
               <Text variant="headingSm" as="h4">{getBoxTitle(idx)}</Text>
               {box.enabled ? (
@@ -693,81 +705,77 @@ export default function Index() {
             </Banner>
           )}
 
-
-          {/* Global Options Row */}
-          <div style={{ margin: '20px' }}>
+          {/* Global Options Section */}
+          <div style={{ marginBottom: '20px' }}>
             <Card sectioned>
-              <Text variant="headingMd" as="h3" style={{ marginBottom: '20px' }}>Global Settings</Text>
-              <FormLayout>
-                <ChoiceList
-                  title="Animation Style"
-                  choices={[
-                    {label: "Vibrant", value: "vibrant"},
-                    {label: "Ripple", value: "ripple"},
-                  ]}
-                  selected={[globalOptions.animationStyle]}
-                  onChange={handleAnimationStyleChange}
-                />
-                {globalOptions.animationStyle !== 'none' && (
+              <div style={{ padding: '20px' }}>
+                <Text variant="headingMd" as="h3" style={{ marginBottom: '20px' }}>Global Settings</Text>
+                <FormLayout>
                   <ChoiceList
-                    title="Animation Speed"
+                    title="Animation Style"
                     choices={[
-                      {label: "Slow", value: "slow"},
-                      {label: "Regular", value: "regular"},
-                      {label: "Fast", value: "fast"}
+                      {label: "Vibrant", value: "vibrant"},
+                      {label: "Ripple", value: "ripple"},
                     ]}
-                    selected={[globalOptions.animationSpeed]}
-                    onChange={handleAnimationSpeedChange}
+                    selected={[globalOptions.animationStyle]}
+                    onChange={handleAnimationStyleChange}
                   />
-                )}
-                <ChoiceList
-                  title="Apply Stock Counter To"
-                  choices={[
-                    {label: "All Products", value: "all"},
-                    {label: "Specific Collection", value: "collection"},
-                    {label: "Specific Product", value: "product"}
-                  ]}
-                  selected={[globalOptions.targetType]}
-                  onChange={handleTargetTypeChange}
-                />
-                {globalOptions.targetType === "collection" && (
-                  <Select
-                    label="Select Collection"
-                    options={collections.map(collection => ({
-                      label: collection.title,
-                      value: collection.id
-                    }))}
-                    onChange={handleCollectionSelect}
-                    value={globalOptions.targetId || ""}
-                    name="targetId"
+                  {globalOptions.animationStyle !== 'none' && (
+                    <ChoiceList
+                      title="Animation Speed"
+                      choices={[
+                        {label: "Slow", value: "slow"},
+                        {label: "Regular", value: "regular"},
+                        {label: "Fast", value: "fast"}
+                      ]}
+                      selected={[globalOptions.animationSpeed]}
+                      onChange={handleAnimationSpeedChange}
+                    />
+                  )}
+                  <ChoiceList
+                    title="Apply Stock Counter To"
+                    choices={[
+                      {label: "All Products", value: "all"},
+                      {label: "Specific Collection", value: "collection"},
+                      {label: "Specific Product", value: "product"}
+                    ]}
+                    selected={[globalOptions.targetType]}
+                    onChange={handleTargetTypeChange}
                   />
-                )}
-                {globalOptions.targetType === "product" && (
-                  <div>
-                    <Button
-                      onClick={() => {
-                        setShowProductPicker(true);
-                      }}
-                    >
-                      Select Product
-                    </Button>
-                    {globalOptions.targetTitle && (
-                      <Text as="p" variant="bodyMd">
-                        Selected: {globalOptions.targetTitle}
-                      </Text>
-                    )}
-                  </div>
-                )}
-              </FormLayout>
+                  {globalOptions.targetType === "collection" && (
+                    <Select
+                      label="Select Collection"
+                      options={collections.map(collection => ({
+                        label: collection.title,
+                        value: collection.id
+                      }))}
+                      onChange={handleCollectionSelect}
+                      value={globalOptions.targetId || ""}
+                      name="targetId"
+                    />
+                  )}
+                  {globalOptions.targetType === "product" && (
+                    <div>
+                      <Button
+                        onClick={() => {
+                          setShowProductPicker(true);
+                        }}
+                      >
+                        Select Product
+                      </Button>
+                      {globalOptions.targetTitle && (
+                        <Text as="p" variant="bodyMd">
+                          Selected: {globalOptions.targetTitle}
+                        </Text>
+                      )}
+                    </div>
+                  )}
+                </FormLayout>
+              </div>
             </Card>
           </div>
 
-          {/* Four Polaris Boxes for Stock Counter Configurations */}
-          {/* Debug: Log form data on render */}
-          {console.log("Form data being rendered:", {
-            stockBoxes: JSON.stringify(stockBoxes),
-            globalOptions: JSON.stringify(globalOptions)
-          })}
+          {/* Four Stock Counter Configuration Boxes */}
           <InlineGrid columns={2} gap="400">
             {[
               { title: "Out of Stock", idx: 0 },
@@ -775,102 +783,109 @@ export default function Index() {
               { title: "Low Stock", idx: 2 },
               { title: "High in Stock", idx: 3 },
             ].map(({ title, idx }) => (
-              <div key={idx} style={{ margin: '20px' }}>
+              <div key={idx}>
                 <Card sectioned>
-                  <Text variant="headingMd" as="h3">{title}</Text>
-                  <FormLayout>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                      <Text as="p" variant="bodyMd">
-                      </Text>
-                      <Knob
-                        selected={stockBoxes[idx].enabled}
-                        ariaLabel={`Enable ${title} stock counter`}
-                        onClick={() => handleBoxChange(idx, 'enabled', !stockBoxes[idx].enabled)}
-                      />
-                    </div>
-                    <InlineGrid columns={2} gap="400">
-                      {idx === 2 && (
-                        <TextField
-                          label="Low Stock Threshold"
-                          type="number"
-                          value={stockBoxes[idx].stockLevel.toString()}
-                          onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                          helpText="Show this message when stock is less than or equal to this value."
+                  <div style={{ padding: '20px' }}>
+                    <Text variant="headingMd" as="h3" style={{ marginBottom: '20px' }}>{title}</Text>
+                    <FormLayout>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                        <Text as="p" variant="bodyMd">
+                          Enable this stock counter
+                        </Text>
+                        <Knob
+                          selected={stockBoxes[idx].enabled}
+                          ariaLabel={`Enable ${title} stock counter`}
+                          onClick={() => handleBoxChange(idx, 'enabled', !stockBoxes[idx].enabled)}
                         />
-                      )}
-                      {idx === 3 && (
+                      </div>
+                      
+                      <InlineGrid columns={2} gap="400">
+                        {idx === 2 && (
+                          <TextField
+                            label="Low Stock Threshold"
+                            type="number"
+                            value={stockBoxes[idx].stockLevel.toString()}
+                            onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                            helpText="Show this message when stock is less than or equal to this value."
+                          />
+                        )}
+                        {idx === 3 && (
+                          <TextField
+                            label="High Stock Threshold"
+                            type="number"
+                            value={stockBoxes[idx].stockLevel.toString()}
+                            onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                            helpText="Show this message when stock is greater than this value."
+                          />
+                        )}
+                        {(idx !== 2 && idx !== 3) && (
+                          <TextField
+                            label={idx === 0 ? "Stock Level (fixed)" : "Stock Level (fixed)"}
+                            type="number"
+                            value={stockBoxes[idx].stockLevel.toString()}
+                            onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
+                            disabled={true}
+                          />
+                        )}
+                      </InlineGrid>
+                      
+                      <TextField
+                        label={
+                          idx === 0 ? "Message when out of stock"
+                          : idx === 1 ? "Message when stock = 1"
+                          : idx === 2 ? "Message when stock is low"
+                          : idx === 3 ? "Message when stock is high"
+                          : "Stock Message"
+                        }
+                        value={stockBoxes[idx].stockMessage}
+                        onChange={val => handleBoxChange(idx, 'stockMessage', val)}
+                      />
+                      
+                      <InlineGrid columns={2} gap="400">
                         <TextField
-                          label="High Stock Threshold"
-                          type="number"
-                          value={stockBoxes[idx].stockLevel.toString()}
-                          onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                          helpText="Show this message when stock is greater than this value."
+                          label="Icon Color"
+                          type="color"
+                          value={stockBoxes[idx].iconColor}
+                          onChange={val => handleBoxChange(idx, 'iconColor', val)}
                         />
-                      )}
-                      {(idx !== 2 && idx !== 3) && (
                         <TextField
-                          label={idx === 0 ? "Stock Level (fixed)" : "Stock Level (fixed)"}
-                          type="number"
-                          value={stockBoxes[idx].stockLevel.toString()}
-                          onChange={val => handleBoxChange(idx, 'stockLevel', parseInt(val) || 0)}
-                          disabled={true}
+                          label="Text Color"
+                          type="color"
+                          value={stockBoxes[idx].textColor}
+                          onChange={val => handleBoxChange(idx, 'textColor', val)}
                         />
-                      )}
-                    </InlineGrid>
-                    
-                    <TextField
-                      label={
-                        idx === 0 ? "Message when out of stock."
-                        : idx === 1 ? "Message when stock = 1"
-                        : idx === 2 ? "Message when stock is low."
-                        : idx === 3 ? "Message when stock is high."
-                        : "Stock Message"
-                      }
-                      value={stockBoxes[idx].stockMessage}
-                      onChange={val => handleBoxChange(idx, 'stockMessage', val)}
-                    />
-                    
-                    <InlineGrid columns={2} gap="400">
-                      <TextField
-                        label="Icon Color"
-                        type="color"
-                        value={stockBoxes[idx].iconColor}
-                        onChange={val => handleBoxChange(idx, 'iconColor', val)}
-                      />
-                      <TextField
-                        label="Text Color"
-                        type="color"
-                        value={stockBoxes[idx].textColor}
-                        onChange={val => handleBoxChange(idx, 'textColor', val)}
-                      />
-                    </InlineGrid>
-                    
-                    <InlineGrid columns={2} gap="400">
-                      <TextField
-                        label="Text Size (px)"
-                        type="number"
-                        value={stockBoxes[idx].textSize ? stockBoxes[idx].textSize.toString() : '20'}
-                        onChange={val => handleBoxChange(idx, 'textSize', parseInt(val) || 20)}
-                        helpText="Font size in pixels. Default is 20."
-                      />
-                      <TextField
-                        label="Pulse Icon Size (px)"
-                        type="number"
-                        value={stockBoxes[idx].pulseIconSize ? stockBoxes[idx].pulseIconSize.toString() : '20'}
-                        onChange={val => handleBoxChange(idx, 'pulseIconSize', parseInt(val) || 20)}
-                        helpText="Size of the urgency indicator icon in pixels. Default is 20."
-                      />
-                    </InlineGrid>
-                  </FormLayout>
+                      </InlineGrid>
+                      
+                      <InlineGrid columns={2} gap="400">
+                        <TextField
+                          label="Text Size (px)"
+                          type="number"
+                          value={stockBoxes[idx].textSize ? stockBoxes[idx].textSize.toString() : '20'}
+                          onChange={val => handleBoxChange(idx, 'textSize', parseInt(val) || 20)}
+                          helpText="Font size in pixels. Default is 20."
+                        />
+                        <TextField
+                          label="Pulse Icon Size (px)"
+                          type="number"
+                          value={stockBoxes[idx].pulseIconSize ? stockBoxes[idx].pulseIconSize.toString() : '20'}
+                          onChange={val => handleBoxChange(idx, 'pulseIconSize', parseInt(val) || 20)}
+                          helpText="Size of the urgency indicator icon in pixels. Default is 20."
+                        />
+                      </InlineGrid>
+                    </FormLayout>
+                  </div>
                 </Card>
               </div>
-            ))}
-            </InlineGrid>
+            ))} 
+          </InlineGrid>
+          <Placeholder height="100px" />
         </Layout.Section>
+        
         <Layout.Section variant="oneThird">
           <PreviewPanel />
         </Layout.Section>
       </Layout>
+      
       {showProductPicker && (
         <Modal
           open={showProductPicker}
