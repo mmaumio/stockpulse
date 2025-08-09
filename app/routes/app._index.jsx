@@ -18,9 +18,15 @@ import {
   Frame,
   Loading,
   ColorPicker,
+  BlockStack,
+  Icon,
+  InlineStack,
+  ProgressBar,
   InlineGrid,
+  Box,
   ButtonGroup
 } from "@shopify/polaris";
+
 import { Knob } from "../components/Knob";
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation, useSubmit, useNavigate } from "@remix-run/react";
@@ -41,96 +47,125 @@ const Placeholder = ({height = 'auto', width = 'auto'}) => {
 };
 
 export const loader = async ({ request }) => {
-  const { session, admin } = await authenticate.admin(request);
+    const { session, admin } = await authenticate.admin(request);
 
-  console.log("=== LOADER DEBUG START ===");
-  console.log("Shop:", session.shop);
-
-  try {
-    console.log("Fetching settings from database...");
-    const settings = await prisma.stockCounterSettings.findFirst({
-      where: { shop: session.shop },
-    });
-    
-    console.log("Database settings:", settings);
-
-    // Fetch collections
-    const collectionsResponse = await admin.graphql(
-      `{
-        collections(first: 100) {
-          edges {
-            node {
-              id
-              title
-            }
+    const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
+  
+    console.log("=== LOADER DEBUG START ===");
+    console.log("Shop:", session.shop);
+  
+    try {
+      console.log("Fetching settings from database...");
+      const settings = await prisma.stockCounterSettings.findFirst({
+        where: { shop: session.shop },
+      });
+      
+      console.log("Database settings:", settings);
+  
+      // Get App ID (UUID) for app block ID
+      console.log("Getting app ID for app blocks...");
+      const appResponse = await admin.graphql(`
+        {
+          app {
+            id
           }
         }
-      }`
-    );
-    const collectionsData = await collectionsResponse.json();
-    const collections = collectionsData.data.collections.edges.map(edge => ({
-      id: edge.node.id,
-      title: edge.node.title
-    }));
+      `);
+      const appData = await appResponse.json();
+      
+      // Extract UUID from the app GID (format: gid://shopify/App/{uuid})
+      const appGid = appData.data.app.id;
+      const appUuid = appGid.split('/').pop(); // Extract the UUID part
 
-    // Parse saved data or use defaults
-    let savedStockBoxes, savedGlobalOptions;
-    
-    if (settings) {
-      try {
-        savedStockBoxes = settings.stockBoxes ? JSON.parse(settings.stockBoxes) : null;
-        savedGlobalOptions = settings.globalOptions ? JSON.parse(settings.globalOptions) : null;
-        
-        console.log("Parsed saved data:");
-        console.log("savedStockBoxes:", JSON.stringify(savedStockBoxes, null, 2));
-        console.log("savedGlobalOptions:", JSON.stringify(savedGlobalOptions, null, 2));
-      } catch (error) {
-        console.error("Error parsing saved settings:", error);
+      const themeBlockId = `${appUuid}/stock-counter`;
+      
+      
+      console.log("App GID:", appGid);
+      console.log("App UUID:", appUuid);
+  
+      // Fetch collections
+      const collectionsResponse = await admin.graphql(
+        `{
+          collections(first: 100) {
+            edges {
+              node {
+                id
+                title
+              }
+            }
+          }
+        }`
+      );
+      const collectionsData = await collectionsResponse.json();
+      const collections = collectionsData.data.collections.edges.map(edge => ({
+        id: edge.node.id,
+        title: edge.node.title
+      }));
+  
+      // Parse saved data or use defaults
+      let savedStockBoxes, savedGlobalOptions;
+      
+      if (settings) {
+        try {
+          savedStockBoxes = settings.stockBoxes ? JSON.parse(settings.stockBoxes) : null;
+          savedGlobalOptions = settings.globalOptions ? JSON.parse(settings.globalOptions) : null;
+          
+          console.log("Parsed saved data:");
+          console.log("savedStockBoxes:", JSON.stringify(savedStockBoxes, null, 2));
+          console.log("savedGlobalOptions:", JSON.stringify(savedGlobalOptions, null, 2));
+        } catch (error) {
+          console.error("Error parsing saved settings:", error);
+        }
+      } else {
+        console.log("No settings found in database, using defaults");
       }
-    } else {
-      console.log("No settings found in database, using defaults");
-    }
-
-    const defaultStockBoxes = [
-      { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-      { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-      { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-      { enabled: true, stockLevel: 50, stockMessage: "High in stock!", icon: "🔥", iconColor: "#22c55e", textColor: "#222222", textSize: "medium" },
-    ];
-
-    const defaultGlobalOptions = {
-      animationStyle: "none",
-      animationSpeed: "regular",
-      targetType: "all",
-      targetId: null,
-      targetTitle: null
-    };
-
-    return json({
-      stockBoxes: savedStockBoxes || defaultStockBoxes,
-      globalOptions: savedGlobalOptions || defaultGlobalOptions,
-      collections
-    });
-  } catch (error) {
-    console.error("Error loading settings:", error);
-    return json({
-      stockBoxes: [
+  
+      const defaultStockBoxes = [
         { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
         { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
         { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-        { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
-      ],
-      globalOptions: {
+        { enabled: true, stockLevel: 50, stockMessage: "High in stock!", icon: "🔥", iconColor: "#22c55e", textColor: "#222222", textSize: "medium" },
+      ];
+  
+      const defaultGlobalOptions = {
         animationStyle: "none",
         animationSpeed: "regular",
         targetType: "all",
         targetId: null,
         targetTitle: null
-      },
-      collections: []
-    });
-  }
-};
+      };
+  
+      return json({
+        stockBoxes: savedStockBoxes || defaultStockBoxes,
+        globalOptions: savedGlobalOptions || defaultGlobalOptions,
+        collections,
+        // Add these new values to pass to the component
+        shop: session.shop,
+        appId: themeBlockId
+      });
+    } catch (error) {
+      console.error("Error loading settings:", error);
+      return json({
+        stockBoxes: [
+          { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+          { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+          { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+          { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222", textSize: "medium" },
+        ],
+        globalOptions: {
+          animationStyle: "none",
+          animationSpeed: "regular",
+          targetType: "all",
+          targetId: null,
+          targetTitle: null
+        },
+        collections: [],
+        // Default values if error occurs
+        shop: session.shop,
+        appBlockId: appBlockId
+      });
+    }
+  };
 
 export const action = async ({ request }) => {
   const { session, admin } = await authenticate.admin(request);
@@ -283,7 +318,15 @@ const defaultBox = {
 };
 
 export default function Index() {
-  const { stockBoxes: loadedStockBoxes, globalOptions: loadedGlobalOptions, collections } = useLoaderData();
+  const { 
+    stockBoxes: loadedStockBoxes, 
+    globalOptions: loadedGlobalOptions, 
+    collections,
+    shop,  // Add this
+    appBlockId  // Add this
+  } = useLoaderData();
+
+
   const actionData = useActionData();
   
   const shopify = useAppBridge();
@@ -291,6 +334,10 @@ export default function Index() {
 
   const [isDirty, setIsDirty] = useState(false);
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+
+  const stepsCompleted = 1;
+  const totalSteps = 3;
+  
   
   const formRef = useRef();
   // Store initial values for reset - moved after state declarations
@@ -684,6 +731,52 @@ export default function Index() {
         },
       ]}
     >
+
+    <Card sectioned>
+        <Box padding="400">
+          <Text variant="headingMd" as="h3">Setup Required</Text>
+          <Text>Get started by following the steps below.</Text>
+          <Box paddingY="200">
+            <Text variant="bodyMd">{stepsCompleted}/{totalSteps} steps completed</Text>
+            <ProgressBar progress={(stepsCompleted / totalSteps) * 100} size="small" />
+          </Box>
+
+          <BlockStack gap="loose">
+            <InlineStack gap="tight" blockAlign="start">
+              <Box>
+                <Text variant="headingSm">Enable stock counter widget</Text>
+                <Text>Go to your app settings to enable the widget.</Text>
+                <Button disabled>Enable now</Button>
+              </Box>
+            </InlineStack>
+
+            <InlineStack gap="tight" blockAlign="start">
+              <Box>
+                <Text variant="headingSm">Add the widget on active theme & save</Text>
+                <Text>Click below to open the theme editor and add the Stock Pulse widget to your product page. Don't forget to click save in the editor.</Text>
+                <Button
+                  url={`https://${shop}/admin/themes/current/editor?template=product&addAppBlockId=${appBlockId}/stock-counter&target=mainSection`}
+                  target="_blank"
+                  //disabled={!appBlockId} // Disable if appId is not available
+                >
+                  Add Widget Now
+                </Button>
+
+              </Box>
+            </InlineStack>
+
+            <InlineStack gap="tight" blockAlign="start">
+              <Box>
+                <Text variant="headingSm">Verify if the widget is enabled on your theme</Text>
+                <Text>Click the button below to verify if the widget is visible on your product page.</Text>
+                <Button>Verify now</Button>
+              </Box>
+            </InlineStack>
+          </BlockStack>
+        </Box>
+      </Card>
+
+
       <Layout>
         <Layout.Section>
           {actionData?.status === "error" && (
@@ -709,7 +802,11 @@ export default function Index() {
           <div style={{ marginBottom: '20px' }}>
             <Card sectioned>
               <div style={{ padding: '20px' }}>
-                <Text variant="headingMd" as="h3" style={{ marginBottom: '20px' }}>Global Settings</Text>
+              <Box style={{ marginBottom: 20 }}>
+                <Text variant="headingXl" as="h2">
+                  Global Settings
+                </Text>
+              </Box>
                 <FormLayout>
                   <ChoiceList
                     title="Animation Style"
@@ -799,7 +896,7 @@ export default function Index() {
                         />
                       </div>
                       
-                      <InlineGrid columns={2} gap="400">
+                      <InlineGrid columns={2} gap="1000">
                         {idx === 2 && (
                           <TextField
                             label="Low Stock Threshold"
@@ -841,7 +938,7 @@ export default function Index() {
                         onChange={val => handleBoxChange(idx, 'stockMessage', val)}
                       />
                       
-                      <InlineGrid columns={2} gap="400">
+                      <InlineGrid columns={2} gap="1000">
                         <TextField
                           label="Icon Color"
                           type="color"
@@ -856,7 +953,7 @@ export default function Index() {
                         />
                       </InlineGrid>
                       
-                      <InlineGrid columns={2} gap="400">
+                      <InlineGrid columns={2} gap="1000">
                         <TextField
                           label="Text Size (px)"
                           type="number"
@@ -982,33 +1079,4 @@ export default function Index() {
       )}
     </Page>
   );
-}
-
-// Helper functions for color conversion
-function rgbToHex({ red, green, blue }) {
-  return (
-    "#" +
-    [red, green, blue]
-      .map((x) => {
-        const hex = x.toString(16);
-        return hex.length === 1 ? "0" + hex : hex;
-      })
-      .join("")
-  );
-}
-function hexToRgb(hex) {
-  // Remove hash if present
-  hex = hex.replace(/^#/, "");
-  if (hex.length === 3) {
-    hex = hex
-      .split("")
-      .map((x) => x + x)
-      .join("");
-  }
-  const num = parseInt(hex, 16);
-  return {
-    red: (num >> 16) & 255,
-    green: (num >> 8) & 255,
-    blue: num & 255,
-  };
 }
