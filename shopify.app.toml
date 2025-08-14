@@ -1,10 +1,10 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "0248a7ca81b827df5b09c31c2936c10b"
-application_url = "https://told-distributor-publicly-inappropriate.trycloudflare.com"
+application_url = "https://length-strengthen-guilty-focus.trycloudflare.com"
 embedded = true
 name = "StockPulse"
-handle = "stockpulse-2"
+handle = "stockpulse"
 
 [build]
 include_config_on_deploy = true
@@ -27,9 +27,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://told-distributor-publicly-inappropriate.trycloudflare.com/auth/callback",
-  "https://told-distributor-publicly-inappropriate.trycloudflare.com/auth/shopify/callback",
-  "https://told-distributor-publicly-inappropriate.trycloudflare.com/api/auth/callback"
+  "https://length-strengthen-guilty-focus.trycloudflare.com/auth/callback",
+  "https://length-strengthen-guilty-focus.trycloudflare.com/auth/shopify/callback",
+  "https://length-strengthen-guilty-focus.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

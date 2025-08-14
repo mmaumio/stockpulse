@@ -24,6 +24,7 @@ import {
   ProgressBar,
   InlineGrid,
   Box,
+  Divider,
   ButtonGroup
 } from "@shopify/polaris";
 
@@ -49,8 +50,6 @@ const Placeholder = ({height = 'auto', width = 'auto'}) => {
 export const loader = async ({ request }) => {
     const { session, admin } = await authenticate.admin(request);
 
-    const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
-  
     console.log("=== LOADER DEBUG START ===");
     console.log("Shop:", session.shop);
   
@@ -62,26 +61,10 @@ export const loader = async ({ request }) => {
       
       console.log("Database settings:", settings);
   
-      // Get App ID (UUID) for app block ID
-      console.log("Getting app ID for app blocks...");
-      const appResponse = await admin.graphql(`
-        {
-          app {
-            id
-          }
-        }
-      `);
-      const appData = await appResponse.json();
+      // Use the SHOPIFY_STOCK_COUNTER_ID from environment variables
+      const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
       
-      // Extract UUID from the app GID (format: gid://shopify/App/{uuid})
-      const appGid = appData.data.app.id;
-      const appUuid = appGid.split('/').pop(); // Extract the UUID part
-
-      const themeBlockId = `${appUuid}/stock-counter`;
-      
-      
-      console.log("App GID:", appGid);
-      console.log("App UUID:", appUuid);
+      console.log("Environment SHOPIFY_STOCK_COUNTER_ID:", appBlockId);
   
       // Fetch collections
       const collectionsResponse = await admin.graphql(
@@ -141,7 +124,7 @@ export const loader = async ({ request }) => {
         collections,
         // Add these new values to pass to the component
         shop: session.shop,
-        appId: themeBlockId
+        appBlockId: appBlockId
       });
     } catch (error) {
       console.error("Error loading settings:", error);
@@ -162,7 +145,7 @@ export const loader = async ({ request }) => {
         collections: [],
         // Default values if error occurs
         shop: session.shop,
-        appBlockId: appBlockId
+        appBlockId: null
       });
     }
   };
@@ -325,6 +308,8 @@ export default function Index() {
     shop,  // Add this
     appBlockId  // Add this
   } = useLoaderData();
+
+  console.log("Component received appBlockId:", appBlockId);
 
 
   const actionData = useActionData();
@@ -514,20 +499,21 @@ export default function Index() {
         padding: "20px", 
         backgroundColor: "#f6f6f7", 
         borderRadius: "8px",
-        position: "sticky",
-        top: "20px",
-        maxHeight: "calc(100vh - 120px)",
-        overflowY: "auto",
         height: "fit-content",
-        alignSelf: "flex-start",
         boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
         border: "1px solid #e1e3e5"
       }}>
-        <Text variant="headingMd" as="h3">Live Preview</Text>
+        <Box style={{ marginBottom: 30 }}>
+            <Text variant="headingXl" as="h2">
+                Live Preview
+            </Text>
+        </Box>
         {stockBoxes.map((box, idx) => (
-          <div key={idx} style={{ margin: '20px 0' }}>
-            <Card sectioned>
-              <Text variant="headingSm" as="h4">{getBoxTitle(idx)}</Text>
+            <div key={idx}>
+            
+                <div style={{ marginBottom: '20px' }}>
+                    <Text variant="headingMd" as="h3">{getBoxTitle(idx)}</Text>
+                </div>
               {box.enabled ? (
                 <div 
                   className="stock-counter"
@@ -535,7 +521,7 @@ export default function Index() {
                     margin: "10px 0", 
                     display: "flex", 
                     alignItems: "center", 
-                    gap: "8px",
+                    gap: "12px",
                     color: box.textColor,
                     fontSize: (box.textSize ? box.textSize : 20) + 'px'
                   }}
@@ -572,7 +558,9 @@ export default function Index() {
               ) : (
                 <Text color="subdued">Disabled</Text>
               )}
-            </Card>
+            <div style={{ margin: '30px 0' }}>  
+                <Divider />
+            </div>
           </div>
         ))}
         <div style={{ marginTop: "20px" }}>
@@ -732,49 +720,37 @@ export default function Index() {
       ]}
     >
 
-    <Card sectioned>
+    <div style={{ marginBottom: '20px' }}>
+        <Card sectioned>
         <Box padding="400">
-          <Text variant="headingMd" as="h3">Setup Required</Text>
-          <Text>Get started by following the steps below.</Text>
-          <Box paddingY="200">
-            <Text variant="bodyMd">{stepsCompleted}/{totalSteps} steps completed</Text>
-            <ProgressBar progress={(stepsCompleted / totalSteps) * 100} size="small" />
-          </Box>
+            <Box style={{ marginBottom: 20 }}>
+                <Text variant="headingXl" as="h2">
+                  Setup Required
+                </Text>
+            </Box>
+            <div style={{ marginBottom: '20px' }}>
+                <Text>Add the Stock Pulse widget to your product page theme.</Text>
+            </div>
 
           <BlockStack gap="loose">
             <InlineStack gap="tight" blockAlign="start">
               <Box>
-                <Text variant="headingSm">Enable stock counter widget</Text>
-                <Text>Go to your app settings to enable the widget.</Text>
-                <Button disabled>Enable now</Button>
-              </Box>
-            </InlineStack>
-
-            <InlineStack gap="tight" blockAlign="start">
-              <Box>
-                <Text variant="headingSm">Add the widget on active theme & save</Text>
-                <Text>Click below to open the theme editor and add the Stock Pulse widget to your product page. Don't forget to click save in the editor.</Text>
+                <div style={{ marginBottom: '20px' }}>
+                    <Text variant="headingSm">Add the widget on active theme & save</Text>
+                    <Text>Click below to open the theme editor and add the Stock Pulse widget to your product page. Don't forget to click save in the editor.</Text>
+                </div>
                 <Button
                   url={`https://${shop}/admin/themes/current/editor?template=product&addAppBlockId=${appBlockId}/stock-counter&target=mainSection`}
                   target="_blank"
-                  //disabled={!appBlockId} // Disable if appId is not available
                 >
                   Add Widget Now
                 </Button>
-
-              </Box>
-            </InlineStack>
-
-            <InlineStack gap="tight" blockAlign="start">
-              <Box>
-                <Text variant="headingSm">Verify if the widget is enabled on your theme</Text>
-                <Text>Click the button below to verify if the widget is visible on your product page.</Text>
-                <Button>Verify now</Button>
               </Box>
             </InlineStack>
           </BlockStack>
         </Box>
-      </Card>
+        </Card>
+    </div>
 
 
       <Layout>
@@ -811,8 +787,8 @@ export default function Index() {
                   <ChoiceList
                     title="Animation Style"
                     choices={[
-                      {label: "Vibrant", value: "vibrant"},
-                      {label: "Ripple", value: "ripple"},
+                        {label: "Ripple", value: "ripple"},
+                        {label: "Vibrant", value: "vibrant"},
                     ]}
                     selected={[globalOptions.animationStyle]}
                     onChange={handleAnimationStyleChange}
@@ -940,16 +916,17 @@ export default function Index() {
                       
                       <InlineGrid columns={2} gap="1000">
                         <TextField
-                          label="Icon Color"
+                          label="Pulse Icon Size (px)"
+                          type="number"
+                          value={stockBoxes[idx].pulseIconSize ? stockBoxes[idx].pulseIconSize.toString() : '20'}
+                          onChange={val => handleBoxChange(idx, 'pulseIconSize', parseInt(val) || 20)}
+                          helpText="Size of the Pulse icon. Default 20."
+                        />
+                        <TextField
+                          label="Pulse Icon Color"
                           type="color"
                           value={stockBoxes[idx].iconColor}
                           onChange={val => handleBoxChange(idx, 'iconColor', val)}
-                        />
-                        <TextField
-                          label="Text Color"
-                          type="color"
-                          value={stockBoxes[idx].textColor}
-                          onChange={val => handleBoxChange(idx, 'textColor', val)}
                         />
                       </InlineGrid>
                       
@@ -959,14 +936,13 @@ export default function Index() {
                           type="number"
                           value={stockBoxes[idx].textSize ? stockBoxes[idx].textSize.toString() : '20'}
                           onChange={val => handleBoxChange(idx, 'textSize', parseInt(val) || 20)}
-                          helpText="Font size in pixels. Default is 20."
+                          helpText="Font size. Default 20."
                         />
                         <TextField
-                          label="Pulse Icon Size (px)"
-                          type="number"
-                          value={stockBoxes[idx].pulseIconSize ? stockBoxes[idx].pulseIconSize.toString() : '20'}
-                          onChange={val => handleBoxChange(idx, 'pulseIconSize', parseInt(val) || 20)}
-                          helpText="Size of the urgency indicator icon in pixels. Default is 20."
+                          label="Text Color"
+                          type="color"
+                          value={stockBoxes[idx].textColor}
+                          onChange={val => handleBoxChange(idx, 'textColor', val)}
                         />
                       </InlineGrid>
                     </FormLayout>
@@ -979,7 +955,7 @@ export default function Index() {
         </Layout.Section>
         
         <Layout.Section variant="oneThird">
-          <PreviewPanel />
+            <PreviewPanel />
         </Layout.Section>
       </Layout>
       
