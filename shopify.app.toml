@@ -1,14 +1,19 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "0248a7ca81b827df5b09c31c2936c10b"
+<<<<<<< HEAD
 application_url = "https://refer-lace-toronto-peer.trycloudflare.com"
+=======
+application_url = "https://dense-artist-developmental-wondering.trycloudflare.com"
+>>>>>>> Github/revDev
 embedded = true
 name = "StockPulse"
-handle = "stockpulse-2"
+handle = "stockpulse"
 
 [build]
 include_config_on_deploy = true
 automatically_update_urls_on_dev = true
+dev_store_url = "aurvilz.myshopify.com"
 
 [webhooks]
 api_version = "2025-04"
@@ -27,9 +32,15 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
+<<<<<<< HEAD
   "https://refer-lace-toronto-peer.trycloudflare.com/auth/callback",
   "https://refer-lace-toronto-peer.trycloudflare.com/auth/shopify/callback",
   "https://refer-lace-toronto-peer.trycloudflare.com/api/auth/callback"
+=======
+  "https://dense-artist-developmental-wondering.trycloudflare.com/auth/callback",
+  "https://dense-artist-developmental-wondering.trycloudflare.com/auth/shopify/callback",
+  "https://dense-artist-developmental-wondering.trycloudflare.com/api/auth/callback"
+>>>>>>> Github/revDev
 ]
 
 [pos]
