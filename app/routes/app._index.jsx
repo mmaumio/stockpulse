@@ -26,7 +26,7 @@ import {
   Box,
   Divider,
   ButtonGroup
-} from "@shopify/polaris";
+} from "@shopify/polaris"; 
 
 import { Knob } from "../components/Knob";
 import { json } from "@remix-run/node";
@@ -34,6 +34,8 @@ import { Form, useActionData, useLoaderData, useNavigation, useSubmit, useNaviga
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
 import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
+
+
 
 const Placeholder = ({height = 'auto', width = 'auto'}) => {
   return (
@@ -92,11 +94,48 @@ export const loader = async ({ request }) => {
         console.log("No settings found in database, using defaults");
       }
   
+      // Replace your defaultStockBoxes in the loader with this:
       const defaultStockBoxes = [
-        { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "iconColor", textColor: "#222222" },
-        { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "iconColor", textColor: "#222222" },
-        { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#ef4444", textColor: "#222222" },
-        { enabled: true, stockLevel: 50, stockMessage: "High in stock!", icon: "🔥", iconColor: "#22c55e", textColor: "#222222" },
+        { 
+          enabled: true, 
+          stockLevel: 0, 
+          stockMessage: "Out of stock!", 
+          icon: "🛑", 
+          iconColor: "#ef4444",  // Changed from "iconColor" to actual red color
+          textColor: "#222222",
+          pulseIconSize: 20,     // Added default pulse icon size
+          textSize: 20           // Added default text size
+        },
+        { 
+          enabled: true, 
+          stockLevel: 1, 
+          stockMessage: "Only 1 left!", 
+          icon: "⚠️", 
+          iconColor: "#f59e0b",  // Changed from "iconColor" to actual orange color
+          textColor: "#222222",
+          pulseIconSize: 20,     // Added default pulse icon size
+          textSize: 20           // Added default text size
+        },
+        { 
+          enabled: true, 
+          stockLevel: 10, 
+          stockMessage: "Only [quantity] left!", 
+          icon: "⏳", 
+          iconColor: "#ef4444", 
+          textColor: "#222222",
+          pulseIconSize: 20,     // Added default pulse icon size
+          textSize: 20           // Added default text size
+        },
+        { 
+          enabled: true, 
+          stockLevel: 50, 
+          stockMessage: "High in stock!", 
+          icon: "🔥", 
+          iconColor: "#22c55e", 
+          textColor: "#222222",
+          pulseIconSize: 20,     // Added default pulse icon size
+          textSize: 20           // Added default text size
+        },
       ];
   
       const defaultGlobalOptions = {
@@ -125,7 +164,7 @@ export const loader = async ({ request }) => {
           { enabled: true, stockLevel: 50, stockMessage: "[quantity] items left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222" },
         ],
         globalOptions: {
-          animationStyle: "none",
+          animationStyle: "ripple",
           animationSpeed: "regular",
           targetType: "all",
           targetId: null,
@@ -384,13 +423,22 @@ export default function Index() {
     if (actionData?.status === "success") {
       setIsDirty(false);
       setShowSuccessMessage(true);
+      
       // Auto-hide success message after 3 seconds
       const timer = setTimeout(() => {
         setShowSuccessMessage(false);
       }, 3000);
+      
+      // Cleanup function to clear timeout
       return () => clearTimeout(timer);
     }
   }, [actionData]);
+
+  useEffect(() => {
+    if (isDirty && showSuccessMessage) {
+      setShowSuccessMessage(false);
+    }
+  }, [isDirty, showSuccessMessage]);
 
   // Remove Template Text UI section
   // <Text as="h2">Template Text</Text>
@@ -681,15 +729,6 @@ export default function Index() {
               onDismiss={() => {}}
             >
               <p>Please try again. If the problem persists, contact support.</p>
-            </Banner>
-          )}
-
-          {actionData?.status === "success" && (
-            <Banner
-              title="Settings saved successfully!"
-              status="success"
-              onDismiss={() => {}}
-            >
             </Banner>
           )}
 
