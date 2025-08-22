@@ -49,133 +49,244 @@ const Placeholder = ({height = 'auto', width = 'auto'}) => {
   );
 };
 
-export const loader = async ({ request }) => {
-    const { session, admin } = await authenticate.admin(request);
+// export const loader = async ({ request }) => {
+//     const { session, admin } = await authenticate.admin(request);
 
   
-    try {
-      const settings = await prisma.stockCounterSettings.findFirst({
-        where: { shop: session.shop },
-      });
+//     try {
+//       const settings = await prisma.stockCounterSettings.findFirst({
+//         where: { shop: session.shop },
+//       });
   
-      // Use the SHOPIFY_STOCK_COUNTER_ID from environment variables
-      const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
+//       // Use the SHOPIFY_STOCK_COUNTER_ID from environment variables
+//       const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
   
-      // Fetch collections
-      const collectionsResponse = await admin.graphql(
-        `{
-          collections(first: 100) {
-            edges {
-              node {
-                id
-                title
-              }
-            }
-          }
-        }`
-      );
-      const collectionsData = await collectionsResponse.json();
-      const collections = collectionsData.data.collections.edges.map(edge => ({
-        id: edge.node.id,
-        title: edge.node.title
-      }));
+//       // Fetch collections
+//       const collectionsResponse = await admin.graphql(
+//         `{
+//           collections(first: 100) {
+//             edges {
+//               node {
+//                 id
+//                 title
+//               }
+//             }
+//           }
+//         }`
+//       );
+//       const collectionsData = await collectionsResponse.json();
+//       const collections = collectionsData.data.collections.edges.map(edge => ({
+//         id: edge.node.id,
+//         title: edge.node.title
+//       }));
   
-      // Parse saved data or use defaults
-      let savedStockBoxes, savedGlobalOptions;
+//       // Parse saved data or use defaults
+//       let savedStockBoxes, savedGlobalOptions;
       
-      if (settings) {
-        try {
-          savedStockBoxes = settings.stockBoxes ? JSON.parse(settings.stockBoxes) : null;
-          savedGlobalOptions = settings.globalOptions ? JSON.parse(settings.globalOptions) : null;
-        } catch (error) {
-          console.error("Error parsing saved settings:", error);
-        }
-      } else {
-        console.log("No settings found in database, using defaults");
-      }
+//       if (settings) {
+//         try {
+//           savedStockBoxes = settings.stockBoxes ? JSON.parse(settings.stockBoxes) : null;
+//           savedGlobalOptions = settings.globalOptions ? JSON.parse(settings.globalOptions) : null;
+//         } catch (error) {
+//           console.error("Error parsing saved settings:", error);
+//         }
+//       } else {
+//         console.log("No settings found in database, using defaults");
+//       }
   
-      // Replace your defaultStockBoxes in the loader with this:
-      const defaultStockBoxes = [
-        { 
-          enabled: true, 
-          stockLevel: 0, 
-          stockMessage: "Out of stock!", 
-          icon: "🛑", 
-          iconColor: "#ef4444",  // Changed from "iconColor" to actual red color
-          textColor: "#222222",
-          pulseIconSize: 20,     // Added default pulse icon size
-          textSize: 20           // Added default text size
-        },
-        { 
-          enabled: true, 
-          stockLevel: 1, 
-          stockMessage: "Only 1 left!", 
-          icon: "⚠️", 
-          iconColor: "#f59e0b",  // Changed from "iconColor" to actual orange color
-          textColor: "#222222",
-          pulseIconSize: 20,     // Added default pulse icon size
-          textSize: 20           // Added default text size
-        },
-        { 
-          enabled: true, 
-          stockLevel: 10, 
-          stockMessage: "Only [quantity] left!", 
-          icon: "⏳", 
-          iconColor: "#ef4444", 
-          textColor: "#222222",
-          pulseIconSize: 20,     // Added default pulse icon size
-          textSize: 20           // Added default text size
-        },
-        { 
-          enabled: true, 
-          stockLevel: 50, 
-          stockMessage: "High in stock!", 
-          icon: "🔥", 
-          iconColor: "#22c55e", 
-          textColor: "#222222",
-          pulseIconSize: 20,     // Added default pulse icon size
-          textSize: 20           // Added default text size
-        },
-      ];
+//       // Replace your defaultStockBoxes in the loader with this:
+//       const defaultStockBoxes = [
+//         { 
+//           enabled: true, 
+//           stockLevel: 0, 
+//           stockMessage: "Out of stock!",  
+//           iconColor: "#ef4444",  // Changed from "iconColor" to actual red color
+//           textColor: "#222222",
+//           pulseIconSize: 20,     // Added default pulse icon size
+//           textSize: 20           // Added default text size
+//         },
+//         { 
+//           enabled: true, 
+//           stockLevel: 1, 
+//           stockMessage: "Only 1 left!", 
+//           iconColor: "#f59e0b",  // Changed from "iconColor" to actual orange color
+//           textColor: "#222222",
+//           pulseIconSize: 20,     // Added default pulse icon size
+//           textSize: 20           // Added default text size
+//         },
+//         { 
+//           enabled: true, 
+//           stockLevel: 10, 
+//           stockMessage: "Only [quantity] left!",  
+//           iconColor: "#8D53F9", 
+//           textColor: "#222222",
+//           pulseIconSize: 20,     // Added default pulse icon size
+//           textSize: 20           // Added default text size
+//         },
+//         { 
+//           enabled: true, 
+//           stockLevel: 50, 
+//           stockMessage: "High in stock!",  
+//           iconColor: "#65CE50", 
+//           textColor: "#222222",
+//           pulseIconSize: 20,     // Added default pulse icon size
+//           textSize: 20           // Added default text size
+//         },
+//       ];
   
-      const defaultGlobalOptions = {
-        animationStyle: "ripple",
-        animationSpeed: "regular",
-        targetType: "all",
-        targetId: null,
-        targetTitle: null
-      };
+//       const defaultGlobalOptions = {
+//         animationStyle: "ripple",
+//         animationSpeed: "regular",
+//         targetType: "all",
+//         targetId: null,
+//         targetTitle: null
+//       };
   
-      return json({
-        stockBoxes: savedStockBoxes || defaultStockBoxes,
-        globalOptions: savedGlobalOptions || defaultGlobalOptions,
-        collections,
-        // Add these new values to pass to the component
-        shop: session.shop,
-        appBlockId: appBlockId
-      });
-    } catch (error) {
-      console.error("Error loading settings:", error);
-      return json({
-        stockBoxes: [
-          { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", icon: "🛑", iconColor: "#ef4444", textColor: "#222222" },
-          { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", icon: "⚠️", iconColor: "#813DFF", textColor: "#222222" },
-          { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", icon: "⏳", iconColor: "#FF8E24", textColor: "#222222" },
-          { enabled: true, stockLevel: 50, stockMessage: "[quantity] items left!", icon: "🔥", iconColor: "#ef4444", textColor: "#222222" },
-        ],
-        globalOptions: {
-          animationStyle: "ripple",
-          animationSpeed: "regular",
-          targetType: "all",
-          targetId: null,
-          targetTitle: null
-        },
-        collections: [],
-        // Default values if error occurs
-        shop: session.shop,
-        appBlockId: null
-      });
-    }
+//       return json({
+//         stockBoxes: savedStockBoxes || defaultStockBoxes,
+//         globalOptions: savedGlobalOptions || defaultGlobalOptions,
+//         collections,
+//         // Add these new values to pass to the component
+//         shop: session.shop,
+//         appBlockId: appBlockId
+//       });
+//     } catch (error) {
+//       console.error("Error loading settings:", error);
+//       return json({
+//         stockBoxes: [
+//           { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", iconColor: "#ef4444", textColor: "#222222" },
+//           { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", iconColor: "#f59e0b", textColor: "#222222" },
+//           { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", iconColor: "#8D53F9", textColor: "#222222" },
+//           { enabled: true, stockLevel: 50, stockMessage: "[quantity] items left!", iconColor: "#65CE50", textColor: "#222222" },
+//         ],
+//         globalOptions: {
+//           animationStyle: "ripple",
+//           animationSpeed: "regular",
+//           targetType: "all",
+//           targetId: null,
+//           targetTitle: null
+//         },
+//         collections: [],
+//         // Default values if error occurs
+//         shop: session.shop,
+//         appBlockId: null
+//       });
+//     }
+// };
+
+export const loader = async ({ request }) => {
+	const { session, admin } = await authenticate.admin(request);
+  
+	// Default values
+	const defaultStockBoxes = [
+	  { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", iconColor: "#ef4444", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
+	  { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", iconColor: "#f59e0b", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
+	  { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", iconColor: "#8D53F9", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
+	  { enabled: true, stockLevel: 50, stockMessage: "High in stock!", iconColor: "#65CE50", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
+	];
+  
+	const defaultGlobalOptions = {
+	  animationStyle: "ripple",
+	  animationSpeed: "regular",
+	  targetType: "all",
+	  targetId: null,
+	  targetTitle: null,
+	};
+  
+	try {
+	  // 1️⃣ Check if settings exist
+	  let settings = await prisma.stockCounterSettings.findFirst({
+		where: { shop: session.shop },
+	  });
+  
+	  // 2️⃣ If first install, create defaults in DB
+	  if (!settings) {
+		const created = await prisma.stockCounterSettings.create({
+		  data: {
+			shop: session.shop,
+			stockBoxes: JSON.stringify(defaultStockBoxes),
+			globalOptions: JSON.stringify(defaultGlobalOptions),
+		  },
+		});
+  
+		// Parse immediately for frontend
+		settings = {
+		  ...created,
+		  stockBoxes: JSON.parse(created.stockBoxes),
+		  globalOptions: JSON.parse(created.globalOptions),
+		};
+  
+		// Save defaults to Shopify metafields
+		try {
+		  const shopResponse = await admin.graphql(`{ currentAppInstallation { id } }`);
+		  const dataCurrentApp = await shopResponse.json();
+		  const shopId = dataCurrentApp.data.currentAppInstallation.id;
+  
+		  const metafieldValue = {
+			stockBoxes: settings.stockBoxes,
+			globalOptions: settings.globalOptions,
+			updatedAt: new Date().toISOString(),
+		  };
+  
+		  await admin.graphql(
+			`mutation metafieldsSet($metafields: [MetafieldsSetInput!]!) {
+			  metafieldsSet(metafields: $metafields) {
+				metafields { key namespace value createdAt updatedAt }
+				userErrors { field message code }
+			  }
+			}`,
+			{
+			  variables: {
+				metafields: [
+				  {
+					key: "stock_counter_settings",
+					namespace: "stockpulse",
+					type: "json",
+					ownerId: shopId,
+					value: JSON.stringify(metafieldValue),
+				  },
+				],
+			  },
+			}
+		  );
+		} catch (error) {
+		  console.error("Error saving default metafields:", error);
+		}
+	  } else {
+		// 3️⃣ Parse existing DB values
+		settings = {
+		  ...settings,
+		  stockBoxes: settings.stockBoxes ? JSON.parse(settings.stockBoxes) : defaultStockBoxes,
+		  globalOptions: settings.globalOptions ? JSON.parse(settings.globalOptions) : defaultGlobalOptions,
+		};
+	  }
+  
+	  // 4️⃣ Fetch collections
+	  const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
+	  const collectionsResponse = await admin.graphql(`{ collections(first: 100) { edges { node { id title } } } }`);
+	  const collectionsData = await collectionsResponse.json();
+	  const collections = collectionsData.data.collections.edges.map(edge => ({
+		id: edge.node.id,
+		title: edge.node.title,
+	  }));
+  
+	  return json({
+		stockBoxes: settings.stockBoxes,
+		globalOptions: settings.globalOptions,
+		collections,
+		shop: session.shop,
+		appBlockId,
+	  });
+	} catch (error) {
+	  console.error("Error loading settings:", error);
+	  return json({
+		stockBoxes: defaultStockBoxes,
+		globalOptions: defaultGlobalOptions,
+		collections: [],
+		shop: session.shop,
+		appBlockId: null,
+	  });
+	}
   };
 
 export const action = async ({ request }) => {
@@ -439,16 +550,6 @@ export default function Index() {
       setShowSuccessMessage(false);
     }
   }, [isDirty, showSuccessMessage]);
-
-  // Remove Template Text UI section
-  // <Text as="h2">Template Text</Text>
-  // ...
-  // {ReactQuill ? ... : ...}
-  // ...
-  // <input type="hidden" name="templateText" value={formState.templateText} />
-  // ...
-  // Remove related helper text
-  // ... existing code ...
 
   const PreviewPanel = () => {
     const getBoxTitle = (idx) => {
@@ -732,6 +833,80 @@ export default function Index() {
             </Banner>
           )}
 
+		  {/* Global Options Section */}
+		  <div style={{ marginBottom: '20px' }}>
+            <Card sectioned>
+              <div style={{ padding: '20px' }}>
+              <Box style={{ marginBottom: 20 }}>
+                <Text variant="headingXl" as="h2">
+                  Global Settings
+                </Text>
+              </Box>
+                <FormLayout>
+                  <ChoiceList
+                    title="Animation Style"
+                    choices={[
+                        {label: "Ripple", value: "ripple"},
+                        {label: "Vibrant", value: "vibrant"},
+                    ]}
+                    selected={[globalOptions.animationStyle]}
+                    onChange={handleAnimationStyleChange}
+                  />
+                  {globalOptions.animationStyle !== 'none' && (
+                    <ChoiceList
+                      title="Animation Speed"
+                      choices={[
+                        {label: "Slow", value: "slow"},
+                        {label: "Regular", value: "regular"},
+                        {label: "Fast", value: "fast"}
+                      ]}
+                      selected={[globalOptions.animationSpeed]}
+                      onChange={handleAnimationSpeedChange}
+                    />
+                  )}
+                  <ChoiceList
+                    title="Apply Stock Counter To"
+                    choices={[
+                      {label: "All Products", value: "all"},
+                      {label: "Specific Collection", value: "collection"},
+                      {label: "Specific Product", value: "product"}
+                    ]}
+                    selected={[globalOptions.targetType]}
+                    onChange={handleTargetTypeChange}
+                  />
+                  {globalOptions.targetType === "collection" && (
+                    <Select
+                      label="Select Collection"
+                      options={collections.map(collection => ({
+                        label: collection.title,
+                        value: collection.id
+                      }))}
+                      onChange={handleCollectionSelect}
+                      value={globalOptions.targetId || ""}
+                      name="targetId"
+                    />
+                  )}
+                  {globalOptions.targetType === "product" && (
+                    <div>
+                      <Button
+                        onClick={() => {
+                          setShowProductPicker(true);
+                        }}
+                      >
+                        Select Product
+                      </Button>
+                      {globalOptions.targetTitle && (
+                        <Text as="p" variant="bodyMd">
+                          Selected: {globalOptions.targetTitle}
+                        </Text>
+                      )}
+                    </div>
+                  )}
+                </FormLayout>
+              </div>
+            </Card>
+          </div>
+
           {/* Four Stock Counter Configuration Boxes */}
           <InlineGrid columns={2} gap="400">
             {[
@@ -835,80 +1010,6 @@ export default function Index() {
               </div>
             ))} 
           </InlineGrid>
-
-		   {/* Global Options Section */}
-		   <div style={{ marginTop: '20px' }}>
-            <Card sectioned>
-              <div style={{ padding: '20px' }}>
-              <Box style={{ marginBottom: 20 }}>
-                <Text variant="headingXl" as="h2">
-                  Global Settings
-                </Text>
-              </Box>
-                <FormLayout>
-                  <ChoiceList
-                    title="Animation Style"
-                    choices={[
-                        {label: "Ripple", value: "ripple"},
-                        {label: "Vibrant", value: "vibrant"},
-                    ]}
-                    selected={[globalOptions.animationStyle]}
-                    onChange={handleAnimationStyleChange}
-                  />
-                  {globalOptions.animationStyle !== 'none' && (
-                    <ChoiceList
-                      title="Animation Speed"
-                      choices={[
-                        {label: "Slow", value: "slow"},
-                        {label: "Regular", value: "regular"},
-                        {label: "Fast", value: "fast"}
-                      ]}
-                      selected={[globalOptions.animationSpeed]}
-                      onChange={handleAnimationSpeedChange}
-                    />
-                  )}
-                  <ChoiceList
-                    title="Apply Stock Counter To"
-                    choices={[
-                      {label: "All Products", value: "all"},
-                      {label: "Specific Collection", value: "collection"},
-                      {label: "Specific Product", value: "product"}
-                    ]}
-                    selected={[globalOptions.targetType]}
-                    onChange={handleTargetTypeChange}
-                  />
-                  {globalOptions.targetType === "collection" && (
-                    <Select
-                      label="Select Collection"
-                      options={collections.map(collection => ({
-                        label: collection.title,
-                        value: collection.id
-                      }))}
-                      onChange={handleCollectionSelect}
-                      value={globalOptions.targetId || ""}
-                      name="targetId"
-                    />
-                  )}
-                  {globalOptions.targetType === "product" && (
-                    <div>
-                      <Button
-                        onClick={() => {
-                          setShowProductPicker(true);
-                        }}
-                      >
-                        Select Product
-                      </Button>
-                      {globalOptions.targetTitle && (
-                        <Text as="p" variant="bodyMd">
-                          Selected: {globalOptions.targetTitle}
-                        </Text>
-                      )}
-                    </div>
-                  )}
-                </FormLayout>
-              </div>
-            </Card>
-          </div>
 
           <Placeholder height="100px" />
         </Layout.Section>
