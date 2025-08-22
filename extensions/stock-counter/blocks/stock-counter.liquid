@@ -3,16 +3,52 @@
 
 {% assign app_settings = app.metafields.stockpulse.stock_counter_settings.value %}
 
-{% comment %}Default settings if none exist{% endcomment %}
-
-
 {% comment %}Get settings with defaults{% endcomment %}
 {% assign stockBoxes = app_settings.stockBoxes | default: false %}
 {% assign globalOptions = app_settings.globalOptions | default: false %}
 
-{% comment %}If no app settings, create defaults{% endcomment %}
-{% unless stockBoxes and globalOptions %}
-  {% comment %}Create individual box defaults{% endcomment %}
+{% comment %}Set up individual variables with defaults{% endcomment %}
+{% if stockBoxes and globalOptions %}
+  {% comment %}Use app settings with individual defaults{% endcomment %}
+  {% assign out_of_stock_enabled = stockBoxes[0].enabled | default: true %}
+  {% assign out_of_stock_level = stockBoxes[0].stockLevel | default: 0 %}
+  {% assign out_of_stock_message = stockBoxes[0].stockMessage | default: 'Out of stock!' %}
+  {% assign out_of_stock_icon_color = stockBoxes[0].iconColor | default: '#ef4444' %}
+  {% assign out_of_stock_text_color = stockBoxes[0].textColor | default: '#222222' %}
+  {% assign out_of_stock_pulse_size = stockBoxes[0].pulseIconSize | default: 20 %}
+  {% assign out_of_stock_text_size = stockBoxes[0].textSize | default: 20 %}
+
+  {% assign only_one_enabled = stockBoxes[1].enabled | default: true %}
+  {% assign only_one_level = stockBoxes[1].stockLevel | default: 1 %}
+  {% assign only_one_message = stockBoxes[1].stockMessage | default: 'Only 1 left!' %}
+  {% assign only_one_icon_color = stockBoxes[1].iconColor | default: '#f59e0b' %}
+  {% assign only_one_text_color = stockBoxes[1].textColor | default: '#222222' %}
+  {% assign only_one_pulse_size = stockBoxes[1].pulseIconSize | default: 20 %}
+  {% assign only_one_text_size = stockBoxes[1].textSize | default: 20 %}
+
+  {% assign low_stock_enabled = stockBoxes[2].enabled | default: true %}
+  {% assign low_stock_level = stockBoxes[2].stockLevel | default: 10 %}
+  {% assign low_stock_message = stockBoxes[2].stockMessage | default: 'Only [quantity] left!' %}
+  {% assign low_stock_icon_color = stockBoxes[2].iconColor | default: '#ef4444' %}
+  {% assign low_stock_text_color = stockBoxes[2].textColor | default: '#222222' %}
+  {% assign low_stock_pulse_size = stockBoxes[2].pulseIconSize | default: 20 %}
+  {% assign low_stock_text_size = stockBoxes[2].textSize | default: 20 %}
+
+  {% assign high_stock_enabled = stockBoxes[3].enabled | default: true %}
+  {% assign high_stock_level = stockBoxes[3].stockLevel | default: 50 %}
+  {% assign high_stock_message = stockBoxes[3].stockMessage | default: 'High in stock!' %}
+  {% assign high_stock_icon_color = stockBoxes[3].iconColor | default: '#22c55e' %}
+  {% assign high_stock_text_color = stockBoxes[3].textColor | default: '#222222' %}
+  {% assign high_stock_pulse_size = stockBoxes[3].pulseIconSize | default: 20 %}
+  {% assign high_stock_text_size = stockBoxes[3].textSize | default: 20 %}
+
+  {% assign animation_style = globalOptions.animationStyle | default: 'ripple' %}
+  {% assign animation_speed = globalOptions.animationSpeed | default: 'regular' %}
+  {% assign target_type = globalOptions.targetType | default: 'all' %}
+  {% assign target_id = globalOptions.targetId %}
+  {% assign target_title = globalOptions.targetTitle %}
+{% else %}
+  {% comment %}Create individual box defaults when no app settings{% endcomment %}
   {% assign out_of_stock_enabled = true %}
   {% assign out_of_stock_level = 0 %}
   {% assign out_of_stock_message = 'Out of stock!' %}
@@ -51,73 +87,58 @@
   {% assign target_type = 'all' %}
   {% assign target_id = null %}
   {% assign target_title = null %}
-{% else %}
-  {% comment %}Use app settings with individual defaults{% endcomment %}
-  {% assign out_of_stock_enabled = stockBoxes[0].enabled | default: true %}
-  {% assign out_of_stock_level = stockBoxes[0].stockLevel | default: 0 %}
-  {% assign out_of_stock_message = stockBoxes[0].stockMessage | default: 'Out of stock!' %}
-  {% assign out_of_stock_icon_color = stockBoxes[0].iconColor | default: '#ef4444' %}
-  {% comment %}...continue for all other values...{% endcomment %}
-  
-  {% assign animation_style = globalOptions.animationStyle | default: 'ripple' %}
-  {% assign animation_speed = globalOptions.animationSpeed | default: 'regular' %}
-  {% assign target_type = globalOptions.targetType | default: 'all' %}
-{% endunless %}
+{% endif %}
 
 {% comment %}Debug information{% endcomment %}
 <!-- DEBUG INFO START -->
 <!-- Settings: {{ app_settings }} -->
-<!-- Stock Box (raw): {{ stockBoxes }} -->
-<!--  Target Type {{ target_type  }} -->
+<!-- Target Type: {{ target_type }} -->
+<!-- Low Stock Level: {{ low_stock_level }} -->
+<!-- High Stock Level: {{ high_stock_level }} -->
+<!-- INFO END -->
 
 {% assign should_show = false %}
 
-
-{% if stockBoxes and globalOptions %}
-  {% if globalOptions.targetType == 'all' %}
-    {% assign should_show = true %}
-    <!-- Debug: Showing for all products -->
-  {% elsif globalOptions.targetType == 'collection' %}
-    {% assign target_id_full = globalOptions.targetId | append: '' %}
-    {% assign target_id = target_id_full | split: '/' | last %}
-    <!-- Debug: Extracted collection target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
-    {% for collection in product.collections %}
-      {% assign collection_id = collection.id | append: '' %}
-      <!-- Debug: Comparing collection_id ({{ collection_id }}) with target_id ({{ target_id }}) -->
-      {% if collection_id == target_id %}
-        {% assign should_show = true %}
-        <!-- Debug: Collection match found - showing counter -->
-        {% break %}
-      {% endif %}
-    {% endfor %}
-    {% unless should_show %}
-      <!-- Debug: No collection match found - hiding counter -->
-    {% endunless %}
-  {% elsif globalOptions.targetType == 'product' %}
-    {% assign product_id = product.id | append: '' %}
-    {% assign target_id_full = globalOptions.targetId | append: '' %}
-    {% assign target_id = target_id_full | split: '/' | last %}
-    <!-- Debug: Extracted product target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
-    <!-- Debug: Comparing product_id ({{ product_id }}) with extracted target_id ({{ target_id }}) -->
-    {% if product_id == target_id %}
+{% comment %}Determine if counter should show based on targeting{% endcomment %}
+{% if target_type == 'all' %}
+  {% assign should_show = true %}
+  <!-- Debug: Showing for all products -->
+{% elsif target_type == 'collection' and target_id %}
+  {% assign target_id_full = target_id | append: '' %}
+  {% assign target_id = target_id_full | split: '/' | last %}
+  <!-- Debug: Extracted collection target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
+  {% for collection in product.collections %}
+    {% assign collection_id = collection.id | append: '' %}
+    <!-- Debug: Comparing collection_id ({{ collection_id }}) with target_id ({{ target_id }}) -->
+    {% if collection_id == target_id %}
       {% assign should_show = true %}
-      <!-- Debug: Product match found - showing counter -->
-    {% else %}
-      <!-- Debug: No product match - hiding counter -->
+      <!-- Debug: Collection match found - showing counter -->
+      {% break %}
     {% endif %}
+  {% endfor %}
+  {% unless should_show %}
+    <!-- Debug: No collection match found - hiding counter -->
+  {% endunless %}
+{% elsif target_type == 'product' and target_id %}
+  {% assign product_id = product.id | append: '' %}
+  {% assign target_id_full = target_id | append: '' %}
+  {% assign target_id = target_id_full | split: '/' | last %}
+  <!-- Debug: Extracted product target_id ({{ target_id }}) from full ID ({{ target_id_full }}) -->
+  <!-- Debug: Comparing product_id ({{ product_id }}) with extracted target_id ({{ target_id }}) -->
+  {% if product_id == target_id %}
+    {% assign should_show = true %}
+    <!-- Debug: Product match found - showing counter -->
+  {% else %}
+    <!-- Debug: No product match - hiding counter -->
   {% endif %}
 {% else %}
-  <!-- Debug: No settings found -->
+  <!-- Debug: Default to showing (fallback) -->
+  {% assign should_show = true %}
 {% endif %}
 
-{% assign out_of_stock_box = stockBoxes[0] %}
-{% assign only_one_left_box = stockBoxes[1] %}
-{% assign low_stock_box = stockBoxes[2] %}
-{% assign high_stock_box = stockBoxes[3] %}
+<!-- DEBUG: inventory_quantity={{ inventory_quantity }}, low_stock_level={{ low_stock_level }}, high_stock_level={{ high_stock_level }} -->
 
-<!-- DEBUG: inventory_quantity={{ inventory_quantity }}, low_stock_box.stockLevel={{ low_stock_box.stockLevel }}, high_stock_box.stockLevel={{ high_stock_box.stockLevel }} -->
-
-
+{% comment %}Determine which stock level to show{% endcomment %}
 {% assign show_out_of_stock = false %}
 {% assign show_only_one_left = false %}
 {% assign show_low_stock = false %}
@@ -127,67 +148,65 @@
   {% assign show_out_of_stock = true %}
 {% elsif inventory_quantity == 1 %}
   {% assign show_only_one_left = true %}
-{% elsif inventory_quantity <= low_stock_box.stockLevel %}
+{% elsif inventory_quantity <= low_stock_level %}
   {% assign show_low_stock = true %}
-{% elsif inventory_quantity >= high_stock_box.stockLevel %}
+{% elsif inventory_quantity >= high_stock_level %}
   {% assign show_high_stock = true %}
 {% endif %}
 
-<!-- show {{ should_show  }} --> 
+<!-- Should Show: {{ should_show }} --> 
 
 {% if should_show %}
   <div 
     class="stock-counter"
     data-product-id="{{ product.id }}"
     data-variant-id="{{ current_variant.id }}"
-    data-stock-boxes="{{ stockBoxes | json | escape }}"
-    data-global-options="{{ globalOptions | json | escape }}"
   >
-    {% if show_out_of_stock and out_of_stock_box.enabled %}
+    {% if show_out_of_stock and out_of_stock_enabled %}
       <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
-        <div class="urgency-indicator" style="color: {{ out_of_stock_box.iconColor }};">
-            {% if globalOptions.animationStyle == 'vibrant' %}
-              <div class="vibrant speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ out_of_stock_box.pulseIconSize | default: 20 }}px; height:{{ out_of_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ out_of_stock_box.iconColor }};"></div>
-            {% elsif globalOptions.animationStyle == 'ripple' %}
-              <div class="ripple speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ out_of_stock_box.pulseIconSize | default: 20 }}px; height:{{ out_of_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ out_of_stock_box.iconColor }}; border-color: {{ out_of_stock_box.iconColor }};"></div>
+        <div class="urgency-indicator" style="color: {{ out_of_stock_icon_color }};">
+            {% if animation_style == 'vibrant' %}
+              <div class="vibrant speed-{{ animation_speed }}" style="width:{{ out_of_stock_pulse_size }}px; height:{{ out_of_stock_pulse_size }}px; background-color: {{ out_of_stock_icon_color }};"></div>
+            {% elsif animation_style == 'ripple' %}
+              <div class="ripple speed-{{ animation_speed }}" style="width:{{ out_of_stock_pulse_size }}px; height:{{ out_of_stock_pulse_size }}px; background-color: {{ out_of_stock_icon_color }}; border-color: {{ out_of_stock_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ out_of_stock_box.textColor }}; font-size: {{ out_of_stock_box.textSize | default: 20 }}px; margin: 0;">{{ out_of_stock_box.stockMessage }}</span>
+        <span class="stock-counter__text" style="color: {{ out_of_stock_text_color }}; font-size: {{ out_of_stock_text_size }}px; margin: 0;">{{ out_of_stock_message }}</span>
       </div>
-    {% elsif show_only_one_left and only_one_left_box.enabled %}
+    {% elsif show_only_one_left and only_one_enabled %}
       <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
-        <div class="urgency-indicator" style="color: {{ only_one_left_box.iconColor }};">
-            {% if globalOptions.animationStyle == 'vibrant' %}
-              <div class="vibrant speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ only_one_left_box.pulseIconSize | default: 20 }}px; height:{{ only_one_left_box.pulseIconSize | default: 20 }}px; background-color: {{ only_one_left_box.iconColor }};"></div>
-            {% elsif globalOptions.animationStyle == 'ripple' %}
-              <div class="ripple speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ only_one_left_box.pulseIconSize | default: 20 }}px; height:{{ only_one_left_box.pulseIconSize | default: 20 }}px; background-color: {{ only_one_left_box.iconColor }}; border-color: {{ only_one_left_box.iconColor }};"></div>
+        <div class="urgency-indicator" style="color: {{ only_one_icon_color }};">
+            {% if animation_style == 'vibrant' %}
+              <div class="vibrant speed-{{ animation_speed }}" style="width:{{ only_one_pulse_size }}px; height:{{ only_one_pulse_size }}px; background-color: {{ only_one_icon_color }};"></div>
+            {% elsif animation_style == 'ripple' %}
+              <div class="ripple speed-{{ animation_speed }}" style="width:{{ only_one_pulse_size }}px; height:{{ only_one_pulse_size }}px; background-color: {{ only_one_icon_color }}; border-color: {{ only_one_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ only_one_left_box.textColor }}; font-size: {{ only_one_left_box.textSize | default: 20 }}px; margin: 0;">{{ only_one_left_box.stockMessage }}</span>
+        <span class="stock-counter__text" style="color: {{ only_one_text_color }}; font-size: {{ only_one_text_size }}px; margin: 0;">{{ only_one_message }}</span>
       </div>
-    {% elsif show_low_stock and low_stock_box.enabled %}
+    {% elsif show_low_stock and low_stock_enabled %}
       <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
-        <div class="urgency-indicator" style="color: {{ low_stock_box.iconColor }};">
-          {% assign message = low_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
-            {% if globalOptions.animationStyle == 'vibrant' %}
-              <div class="vibrant speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ low_stock_box.pulseIconSize | default: 20 }}px; height:{{ low_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ low_stock_box.iconColor }};"></div>
-            {% elsif globalOptions.animationStyle == 'ripple' %}
-              <div class="ripple speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ low_stock_box.pulseIconSize | default: 20 }}px; height:{{ low_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ low_stock_box.iconColor }}; border-color: {{ low_stock_box.iconColor }};"></div>
+        <div class="urgency-indicator" style="color: {{ low_stock_icon_color }};">
+          {% assign message = low_stock_message | replace: "[quantity]", inventory_quantity %}
+            {% if animation_style == 'vibrant' %}
+              <div class="vibrant speed-{{ animation_speed }}" style="width:{{ low_stock_pulse_size }}px; height:{{ low_stock_pulse_size }}px; background-color: {{ low_stock_icon_color }};"></div>
+            {% elsif animation_style == 'ripple' %}
+              <div class="ripple speed-{{ animation_speed }}" style="width:{{ low_stock_pulse_size }}px; height:{{ low_stock_pulse_size }}px; background-color: {{ low_stock_icon_color }}; border-color: {{ low_stock_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ low_stock_box.textColor }}; font-size: {{ low_stock_box.textSize | default: 20 }}px; margin: 0;">{{ message }}</span>
+        <span class="stock-counter__text" style="color: {{ low_stock_text_color }}; font-size: {{ low_stock_text_size }}px; margin: 0;">{{ message }}</span>
       </div>
-    {% elsif show_high_stock and high_stock_box.enabled %}
+    {% elsif show_high_stock and high_stock_enabled %}
       <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
-        <div class="urgency-indicator" style="color: {{ high_stock_box.iconColor }};">
-          {% assign message = high_stock_box.stockMessage | replace: "[quantity]", inventory_quantity %}
-            {% if globalOptions.animationStyle == 'vibrant' %}
-              <div class="vibrant speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ high_stock_box.pulseIconSize | default: 20 }}px; height:{{ high_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ high_stock_box.iconColor }};"></div>
-            {% elsif globalOptions.animationStyle == 'ripple' %}
-              <div class="ripple speed-{{ globalOptions.animationSpeed | default: 'regular' }}" style="width:{{ high_stock_box.pulseIconSize | default: 20 }}px; height:{{ high_stock_box.pulseIconSize | default: 20 }}px; background-color: {{ high_stock_box.iconColor }}; border-color: {{ high_stock_box.iconColor }};"></div>
+        <div class="urgency-indicator" style="color: {{ high_stock_icon_color }};">
+          {% assign message = high_stock_message | replace: "[quantity]", inventory_quantity %}
+            {% if animation_style == 'vibrant' %}
+              <div class="vibrant speed-{{ animation_speed }}" style="width:{{ high_stock_pulse_size }}px; height:{{ high_stock_pulse_size }}px; background-color: {{ high_stock_icon_color }};"></div>
+            {% elsif animation_style == 'ripple' %}
+              <div class="ripple speed-{{ animation_speed }}" style="width:{{ high_stock_pulse_size }}px; height:{{ high_stock_pulse_size }}px; background-color: {{ high_stock_icon_color }}; border-color: {{ high_stock_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ high_stock_box.textColor }}; font-size: {{ high_stock_box.textSize | default: 20 }}px; margin: 0;">{{ message }}</span>
+        <span class="stock-counter__text" style="color: {{ high_stock_text_color }}; font-size: {{ high_stock_text_size }}px; margin: 0;">{{ message }}</span>
       </div>
     {% endif %}
   </div>
