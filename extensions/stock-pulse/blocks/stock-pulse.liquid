@@ -20,7 +20,7 @@
 
   {% assign only_one_enabled = stockBoxes[1].enabled | default: true %}
   {% assign only_one_level = stockBoxes[1].stockLevel | default: 1 %}
-  {% assign only_one_message = stockBoxes[1].stockMessage | default: 'Only 1 left!' %}
+  {% assign only_one_message = stockBoxes[1].stockMessage | default: 'Hurry! Only 1 left!!' %}
   {% assign only_one_icon_color = stockBoxes[1].iconColor | default: '#f59e0b' %}
   {% assign only_one_text_color = stockBoxes[1].textColor | default: '#222222' %}
   {% assign only_one_pulse_size = stockBoxes[1].pulseIconSize | default: 20 %}
@@ -28,7 +28,7 @@
 
   {% assign low_stock_enabled = stockBoxes[2].enabled | default: true %}
   {% assign low_stock_level = stockBoxes[2].stockLevel | default: 10 %}
-  {% assign low_stock_message = stockBoxes[2].stockMessage | default: 'Only [quantity] left!' %}
+  {% assign low_stock_message = stockBoxes[2].stockMessage | default: 'Limited stock: [quantity] remaining!' %}
   {% assign low_stock_icon_color = stockBoxes[2].iconColor | default: '#ef4444' %}
   {% assign low_stock_text_color = stockBoxes[2].textColor | default: '#222222' %}
   {% assign low_stock_pulse_size = stockBoxes[2].pulseIconSize | default: 20 %}
@@ -59,7 +59,7 @@
 
   {% assign only_one_enabled = true %}
   {% assign only_one_level = 1 %}
-  {% assign only_one_message = 'Only 1 left!' %}
+  {% assign only_one_message = 'Hurry! Only 1 left!!' %}
   {% assign only_one_icon_color = '#f59e0b' %}
   {% assign only_one_text_color = '#222222' %}
   {% assign only_one_pulse_size = 20 %}
@@ -67,7 +67,7 @@
 
   {% assign low_stock_enabled = true %}
   {% assign low_stock_level = 10 %}
-  {% assign low_stock_message = 'Only [quantity] left!' %}
+  {% assign low_stock_message = 'Limited stock: [quantity] remaining!' %}
   {% assign low_stock_icon_color = '#ef4444' %}
   {% assign low_stock_text_color = '#222222' %}
   {% assign low_stock_pulse_size = 20 %}
@@ -158,12 +158,12 @@
 
 {% if should_show %}
   <div 
-    class="stock-counter"
+    class="stock-pulse"
     data-product-id="{{ product.id }}"
     data-variant-id="{{ current_variant.id }}"
   >
     {% if show_out_of_stock and out_of_stock_enabled %}
-      <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
+      <div class="stock-pulse-item" style="display: flex; align-items: center; gap: 8px;">
         <div class="urgency-indicator" style="color: {{ out_of_stock_icon_color }};">
             {% if animation_style == 'vibrant' %}
               <div class="vibrant speed-{{ animation_speed }}" style="width:{{ out_of_stock_pulse_size }}px; height:{{ out_of_stock_pulse_size }}px; background-color: {{ out_of_stock_icon_color }};"></div>
@@ -171,10 +171,10 @@
               <div class="ripple speed-{{ animation_speed }}" style="width:{{ out_of_stock_pulse_size }}px; height:{{ out_of_stock_pulse_size }}px; background-color: {{ out_of_stock_icon_color }}; border-color: {{ out_of_stock_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ out_of_stock_text_color }}; font-size: {{ out_of_stock_text_size }}px; margin: 0;">{{ out_of_stock_message }}</span>
+        <span class="stock-pulse__text" style="color: {{ out_of_stock_text_color }}; font-size: {{ out_of_stock_text_size }}px; margin: 0;">{{ out_of_stock_message }}</span>
       </div>
     {% elsif show_only_one_left and only_one_enabled %}
-      <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
+      <div class="stock-pulse-item" style="display: flex; align-items: center; gap: 8px;">
         <div class="urgency-indicator" style="color: {{ only_one_icon_color }};">
             {% if animation_style == 'vibrant' %}
               <div class="vibrant speed-{{ animation_speed }}" style="width:{{ only_one_pulse_size }}px; height:{{ only_one_pulse_size }}px; background-color: {{ only_one_icon_color }};"></div>
@@ -182,10 +182,10 @@
               <div class="ripple speed-{{ animation_speed }}" style="width:{{ only_one_pulse_size }}px; height:{{ only_one_pulse_size }}px; background-color: {{ only_one_icon_color }}; border-color: {{ only_one_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ only_one_text_color }}; font-size: {{ only_one_text_size }}px; margin: 0;">{{ only_one_message }}</span>
+        <span class="stock-pulse__text" style="color: {{ only_one_text_color }}; font-size: {{ only_one_text_size }}px; margin: 0;">{{ only_one_message }}</span>
       </div>
     {% elsif show_low_stock and low_stock_enabled %}
-      <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
+      <div class="stock-pulse-item" style="display: flex; align-items: center; gap: 8px;">
         <div class="urgency-indicator" style="color: {{ low_stock_icon_color }};">
           {% assign message = low_stock_message | replace: "[quantity]", inventory_quantity %}
             {% if animation_style == 'vibrant' %}
@@ -194,10 +194,10 @@
               <div class="ripple speed-{{ animation_speed }}" style="width:{{ low_stock_pulse_size }}px; height:{{ low_stock_pulse_size }}px; background-color: {{ low_stock_icon_color }}; border-color: {{ low_stock_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ low_stock_text_color }}; font-size: {{ low_stock_text_size }}px; margin: 0;">{{ message }}</span>
+        <span class="stock-pulse__text" style="color: {{ low_stock_text_color }}; font-size: {{ low_stock_text_size }}px; margin: 0;">{{ message }}</span>
       </div>
     {% elsif show_high_stock and high_stock_enabled %}
-      <div class="stock-counter-item" style="display: flex; align-items: center; gap: 8px;">
+      <div class="stock-pulse-item" style="display: flex; align-items: center; gap: 8px;">
         <div class="urgency-indicator" style="color: {{ high_stock_icon_color }};">
           {% assign message = high_stock_message | replace: "[quantity]", inventory_quantity %}
             {% if animation_style == 'vibrant' %}
@@ -206,24 +206,24 @@
               <div class="ripple speed-{{ animation_speed }}" style="width:{{ high_stock_pulse_size }}px; height:{{ high_stock_pulse_size }}px; background-color: {{ high_stock_icon_color }}; border-color: {{ high_stock_icon_color }};"></div>
             {% endif %}
         </div>
-        <span class="stock-counter__text" style="color: {{ high_stock_text_color }}; font-size: {{ high_stock_text_size }}px; margin: 0;">{{ message }}</span>
+        <span class="stock-pulse__text" style="color: {{ high_stock_text_color }}; font-size: {{ high_stock_text_size }}px; margin: 0;">{{ message }}</span>
       </div>
     {% endif %}
   </div>
 {% endif %}
 
 <style>
-  .stock-counter {
+  .stock-pulse {
     margin: 10px 0;
   }
   
-  .stock-counter-item {
+  .stock-pulse-item {
     display: flex !important;
     align-items: center !important;
     gap: 8px !important;
   }
   
-  .stock-counter__text {
+  .stock-pulse__text {
     display: inline-block;
     margin: 0;
   }
@@ -245,7 +245,7 @@
   }
 
   /* Vibrant Animation */
-  .stock-counter .vibrant {
+  .stock-pulse .vibrant {
     border-radius: 50%;
     background-color: currentColor;
     box-shadow: 0 0 0 0 currentColor;
@@ -267,14 +267,14 @@
   }
   
   /* Ripple Animation */
-  .stock-counter .ripple {
+  .stock-pulse .ripple {
     border-radius: 50%;
     background-color: currentColor;
     position: relative;
     display: inline-block;
   }
   
-  .stock-counter .ripple:before {
+  .stock-pulse .ripple:before {
     content: "";
     width: 140%;
     height: 140%;
@@ -321,7 +321,7 @@
 
 {% schema %}
 {
-  "name": "Stock Counter",
+  "name": "Stock Pulse",
   "templates": ["product"],
   "target": "section",
   "settings": [

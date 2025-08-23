@@ -9,32 +9,25 @@ import {
   Banner,
   Select,
   Button,
-  Popover,
   ChoiceList,
   ResourceList,
   ResourceItem,
   Modal,
   Spinner,
-  Frame,
-  Loading,
-  ColorPicker,
   BlockStack,
-  Icon,
   InlineStack,
-  ProgressBar,
   InlineGrid,
   Box,
   Divider,
-  ButtonGroup
+  Sticky
 } from "@shopify/polaris"; 
 
 import { Knob } from "../components/Knob";
 import { json } from "@remix-run/node";
-import { Form, useActionData, useLoaderData, useNavigation, useSubmit, useNavigate } from "@remix-run/react";
+import { useActionData, useLoaderData, useNavigation, useSubmit, Link } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
 import prisma from "../db.server";
-import { SaveBar, useAppBridge } from "@shopify/app-bridge-react";
-
+import { getSubscriptionStatus } from "../subscription.server";
 
 
 const Placeholder = ({height = 'auto', width = 'auto'}) => {
@@ -49,130 +42,6 @@ const Placeholder = ({height = 'auto', width = 'auto'}) => {
   );
 };
 
-// export const loader = async ({ request }) => {
-//     const { session, admin } = await authenticate.admin(request);
-
-  
-//     try {
-//       const settings = await prisma.stockCounterSettings.findFirst({
-//         where: { shop: session.shop },
-//       });
-  
-//       // Use the SHOPIFY_STOCK_COUNTER_ID from environment variables
-//       const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
-  
-//       // Fetch collections
-//       const collectionsResponse = await admin.graphql(
-//         `{
-//           collections(first: 100) {
-//             edges {
-//               node {
-//                 id
-//                 title
-//               }
-//             }
-//           }
-//         }`
-//       );
-//       const collectionsData = await collectionsResponse.json();
-//       const collections = collectionsData.data.collections.edges.map(edge => ({
-//         id: edge.node.id,
-//         title: edge.node.title
-//       }));
-  
-//       // Parse saved data or use defaults
-//       let savedStockBoxes, savedGlobalOptions;
-      
-//       if (settings) {
-//         try {
-//           savedStockBoxes = settings.stockBoxes ? JSON.parse(settings.stockBoxes) : null;
-//           savedGlobalOptions = settings.globalOptions ? JSON.parse(settings.globalOptions) : null;
-//         } catch (error) {
-//           console.error("Error parsing saved settings:", error);
-//         }
-//       } else {
-//         console.log("No settings found in database, using defaults");
-//       }
-  
-//       // Replace your defaultStockBoxes in the loader with this:
-//       const defaultStockBoxes = [
-//         { 
-//           enabled: true, 
-//           stockLevel: 0, 
-//           stockMessage: "Out of stock!",  
-//           iconColor: "#ef4444",  // Changed from "iconColor" to actual red color
-//           textColor: "#222222",
-//           pulseIconSize: 20,     // Added default pulse icon size
-//           textSize: 20           // Added default text size
-//         },
-//         { 
-//           enabled: true, 
-//           stockLevel: 1, 
-//           stockMessage: "Only 1 left!", 
-//           iconColor: "#f59e0b",  // Changed from "iconColor" to actual orange color
-//           textColor: "#222222",
-//           pulseIconSize: 20,     // Added default pulse icon size
-//           textSize: 20           // Added default text size
-//         },
-//         { 
-//           enabled: true, 
-//           stockLevel: 10, 
-//           stockMessage: "Only [quantity] left!",  
-//           iconColor: "#8D53F9", 
-//           textColor: "#222222",
-//           pulseIconSize: 20,     // Added default pulse icon size
-//           textSize: 20           // Added default text size
-//         },
-//         { 
-//           enabled: true, 
-//           stockLevel: 50, 
-//           stockMessage: "High in stock!",  
-//           iconColor: "#65CE50", 
-//           textColor: "#222222",
-//           pulseIconSize: 20,     // Added default pulse icon size
-//           textSize: 20           // Added default text size
-//         },
-//       ];
-  
-//       const defaultGlobalOptions = {
-//         animationStyle: "ripple",
-//         animationSpeed: "regular",
-//         targetType: "all",
-//         targetId: null,
-//         targetTitle: null
-//       };
-  
-//       return json({
-//         stockBoxes: savedStockBoxes || defaultStockBoxes,
-//         globalOptions: savedGlobalOptions || defaultGlobalOptions,
-//         collections,
-//         // Add these new values to pass to the component
-//         shop: session.shop,
-//         appBlockId: appBlockId
-//       });
-//     } catch (error) {
-//       console.error("Error loading settings:", error);
-//       return json({
-//         stockBoxes: [
-//           { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", iconColor: "#ef4444", textColor: "#222222" },
-//           { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", iconColor: "#f59e0b", textColor: "#222222" },
-//           { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", iconColor: "#8D53F9", textColor: "#222222" },
-//           { enabled: true, stockLevel: 50, stockMessage: "[quantity] items left!", iconColor: "#65CE50", textColor: "#222222" },
-//         ],
-//         globalOptions: {
-//           animationStyle: "ripple",
-//           animationSpeed: "regular",
-//           targetType: "all",
-//           targetId: null,
-//           targetTitle: null
-//         },
-//         collections: [],
-//         // Default values if error occurs
-//         shop: session.shop,
-//         appBlockId: null
-//       });
-//     }
-// };
 
 export const loader = async ({ request }) => {
 	const { session, admin } = await authenticate.admin(request);
@@ -180,8 +49,8 @@ export const loader = async ({ request }) => {
 	// Default values
 	const defaultStockBoxes = [
 	  { enabled: true, stockLevel: 0, stockMessage: "Out of stock!", iconColor: "#ef4444", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
-	  { enabled: true, stockLevel: 1, stockMessage: "Only 1 left!", iconColor: "#f59e0b", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
-	  { enabled: true, stockLevel: 10, stockMessage: "Only [quantity] left!", iconColor: "#8D53F9", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
+	  { enabled: true, stockLevel: 1, stockMessage: "Hurry! Only 1 left!!", iconColor: "#f59e0b", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
+	  { enabled: true, stockLevel: 10, stockMessage: "Limited stock: [quantity] remaining!", iconColor: "#8D53F9", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
 	  { enabled: true, stockLevel: 50, stockMessage: "High in stock!", iconColor: "#65CE50", textColor: "#222222", pulseIconSize: 20, textSize: 20 },
 	];
   
@@ -192,7 +61,11 @@ export const loader = async ({ request }) => {
 	  targetId: null,
 	  targetTitle: null,
 	};
-  
+	
+	// Fetch subscription status
+    const subscriptions = await getSubscriptionStatus(admin.graphql);
+    const activeSubscriptions = subscriptions.data.app.installation.activeSubscriptions || [];
+
 	try {
 	  // 1️⃣ Check if settings exist
 	  let settings = await prisma.stockCounterSettings.findFirst({
@@ -273,6 +146,7 @@ export const loader = async ({ request }) => {
 	  return json({
 		stockBoxes: settings.stockBoxes,
 		globalOptions: settings.globalOptions,
+		activeSubscriptions,
 		collections,
 		shop: session.shop,
 		appBlockId,
@@ -407,11 +281,15 @@ export const action = async ({ request }) => {
 export default function Index() {
   const { 
     stockBoxes: loadedStockBoxes, 
-    globalOptions: loadedGlobalOptions, 
+    globalOptions: loadedGlobalOptions,
+	activeSubscriptions, 
     collections,
     shop,  // Add this
     appBlockId  // Add this
   } = useLoaderData();
+
+  // Check if there's an active subscription
+  const hasSubscription = activeSubscriptions.some(sub => sub.status === "ACTIVE");
 
   const actionData = useActionData();
 
@@ -555,9 +433,9 @@ export default function Index() {
     const getBoxTitle = (idx) => {
       switch(idx) {
         case 0: return "Out of Stock";
-        case 1: return "Only 1 Left";
+        case 1: return "Only 1 left!";
         case 2: return "Low Stock";
-        case 3: return "High in Stock";
+        case 3: return "High Stock";
         default: return `Stock Counter Box ${idx + 1}`;
       }
     };
@@ -568,8 +446,9 @@ export default function Index() {
         backgroundColor: "#FFFFFF", 
         borderRadius: "8px",
         height: "fit-content",
-        boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-        border: "1px solid #e1e3e5"
+        border: "1px solid #e1e3e5",
+		position: "sticky",
+    	top: "0"
       }}>
         <Box style={{ marginBottom: 30 }}>
             <Text variant="headingXl" as="h2">
@@ -584,7 +463,7 @@ export default function Index() {
                 </div>
               {box.enabled ? (
                 <div 
-                  className="stock-counter"
+                  className="stock-pulse"
                   style={{ 
                     margin: "10px 0", 
                     display: "flex", 
@@ -637,20 +516,20 @@ export default function Index() {
           </Text>
         </div>
         <style>{`
-          .stock-counter {
+          .stock-pulse {
             margin: 10px 0;
           }
-          .stock-counter p {
+          .stock-pulse p {
             margin: 0;
             display: inline-block;
           }
-          .stock-counter strong {
+          .stock-pulse strong {
             font-weight: bold;
           }
-          .stock-counter em {
+          .stock-pulse em {
             font-style: italic;
           }
-          .stock-counter u {
+          .stock-pulse u {
             text-decoration: underline;
           }
           .urgency-indicator {
@@ -771,8 +650,7 @@ export default function Index() {
 
   return (
     <Page
-      title="Stock Counter"
-      subtitle="Configure how stock levels appear on your product pages"
+      title=""
       fullWidth
       primaryAction={{
         content: "Save",
@@ -796,19 +674,16 @@ export default function Index() {
                   Setup Required
                 </Text>
             </Box>
-            <div style={{ marginBottom: '20px' }}>
-                <Text>Add the Stock Pulse widget to your product page theme.</Text>
-            </div>
 
           <BlockStack gap="loose">
             <InlineStack gap="tight" blockAlign="start">
               <Box>
                 <div style={{ marginBottom: '20px' }}>
                     <Text variant="headingSm">Add the widget on active theme & save</Text>
-                    <Text>Click below to open the theme editor and add the Stock Pulse widget to your product page. Don't forget to click save in the editor.</Text>
+                    <Text>Click below to open the theme editor and position the Stock Counter widget to your product page. Don't forget to click save in the editor.</Text>
                 </div>
                 <Button
-                  url={`https://${shop}/admin/themes/current/editor?template=product&addAppBlockId=${appBlockId}/stock-counter&target=mainSection`}
+                  url={`https://${shop}/admin/themes/current/editor?template=product&addAppBlockId=${appBlockId}/stock-pulse&target=mainSection`}
                   target="_blank"
                 >
                   Add Widget Now
@@ -844,7 +719,7 @@ export default function Index() {
               </Box>
                 <FormLayout>
                   <ChoiceList
-                    title="Animation Style"
+                    title="Pulse Animation Style"
                     choices={[
                         {label: "Ripple", value: "ripple"},
                         {label: "Vibrant", value: "vibrant"},
@@ -854,7 +729,7 @@ export default function Index() {
                   />
                   {globalOptions.animationStyle !== 'none' && (
                     <ChoiceList
-                      title="Animation Speed"
+                      title="Pulse Animation Speed"
                       choices={[
                         {label: "Slow", value: "slow"},
                         {label: "Regular", value: "regular"},
@@ -865,7 +740,7 @@ export default function Index() {
                     />
                   )}
                   <ChoiceList
-                    title="Apply Stock Counter To"
+                    title="Apply Stock Pulse To"
                     choices={[
                       {label: "All Products", value: "all"},
                       {label: "Specific Collection", value: "collection"},
@@ -873,6 +748,7 @@ export default function Index() {
                     ]}
                     selected={[globalOptions.targetType]}
                     onChange={handleTargetTypeChange}
+					disabled={!hasSubscription}
                   />
                   {globalOptions.targetType === "collection" && (
                     <Select
@@ -911,19 +787,16 @@ export default function Index() {
           <InlineGrid columns={2} gap="400">
             {[
               { title: "Out of Stock", idx: 0 },
-              { title: "Only 1 Left", idx: 1 },
+              { title: "Only 1 left!", idx: 1 },
               { title: "Low Stock", idx: 2 },
-              { title: "High in Stock", idx: 3 },
+              { title: "High Stock", idx: 3 },
             ].map(({ title, idx }) => (
               <div key={idx}>
                 <Card sectioned>
                   <div style={{ padding: '20px' }}>
-                    <Text variant="headingMd" as="h3" style={{ marginBottom: '20px' }}>{title}</Text>
                     <FormLayout>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-                        <Text as="p" variant="bodyMd">
-                          Enable this stock counter
-                        </Text>
+					  	<Text variant="headingMd" as="h3" style={{ marginBottom: '20px' }}>{title}</Text>
                         <Knob
                           selected={stockBoxes[idx].enabled}
                           ariaLabel={`Enable ${title} stock counter`}
@@ -980,12 +853,14 @@ export default function Index() {
                           value={stockBoxes[idx].pulseIconSize ? stockBoxes[idx].pulseIconSize.toString() : '20'}
                           onChange={val => handleBoxChange(idx, 'pulseIconSize', parseInt(val) || 20)}
                           helpText="Size of the Pulse icon. Default 20."
+						  disabled={!hasSubscription}
                         />
                         <TextField
                           label="Pulse Icon Color"
                           type="color"
                           value={stockBoxes[idx].iconColor}
                           onChange={val => handleBoxChange(idx, 'iconColor', val)}
+						  disabled={!hasSubscription}
                         />
                       </InlineGrid>
                       
@@ -996,12 +871,14 @@ export default function Index() {
                           value={stockBoxes[idx].textSize ? stockBoxes[idx].textSize.toString() : '20'}
                           onChange={val => handleBoxChange(idx, 'textSize', parseInt(val) || 20)}
                           helpText="Font size. Default 20."
+						  disabled={!hasSubscription}
                         />
                         <TextField
                           label="Text Color"
                           type="color"
                           value={stockBoxes[idx].textColor}
                           onChange={val => handleBoxChange(idx, 'textColor', val)}
+						  disabled={!hasSubscription}
                         />
                       </InlineGrid>
                     </FormLayout>
@@ -1015,7 +892,14 @@ export default function Index() {
         </Layout.Section>
         
         <Layout.Section variant="oneThird">
-            <PreviewPanel />
+			{!hasSubscription && (
+				<div style={{ color: "red", fontWeight: "bold", marginBottom: "20px" }}>
+					Please go to <Link to="/app/billing">Billing</Link> to enable all the features.
+				</div>
+			)}
+			<Sticky>
+            	<PreviewPanel />
+			</Sticky>
         </Layout.Section>
       </Layout>
       

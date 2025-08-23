@@ -19,7 +19,7 @@ export const action = async ({ request }) => {
       { 
         enabled: true, 
         stockLevel: 1, 
-        stockMessage: "Only 1 left!", 
+        stockMessage: "Hurry! Only 1 left!!", 
         iconColor: "#f59e0b",  // Changed from "iconColor" to actual orange color
         textColor: "#222222",
         pulseIconSize: 20,     // Added default pulse icon size
@@ -28,7 +28,7 @@ export const action = async ({ request }) => {
       { 
         enabled: true, 
         stockLevel: 10, 
-        stockMessage: "Only [quantity] left!",  
+        stockMessage: "Limited stock: [quantity] remaining!",  
         iconColor: "#8D53F9", 
         textColor: "#222222",
         pulseIconSize: 20,     // Added default pulse icon size
