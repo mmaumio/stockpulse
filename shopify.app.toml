@@ -1,37 +1,33 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
-client_id = "0248a7ca81b827df5b09c31c2936c10b"
-application_url = "https://hl-researcher-louisville-flush.trycloudflare.com"
+client_id = "75cf1c03bbbc8d582855d651beb82d5e"
+application_url = "https://example.com/"
 embedded = true
 name = "StockPulse"
-handle = "stockpulse-app"
+handle = "stockpulse-2"
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = true
-dev_store_url = "aurvilz.myshopify.com"
+dev_store_url = "https://stockpulse-counter.myshopify.com/"
+include_config_on_deploy = true
 
 [webhooks]
-api_version = "2025-04"
-
-  [[webhooks.subscriptions]]
-  topics = [ "app/uninstalled" ]
-  uri = "/webhooks/app/uninstalled"
+api_version = "2025-07"
 
   [[webhooks.subscriptions]]
   topics = [ "app/scopes_update" ]
   uri = "/webhooks/app/scopes_update"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled" ]
+  uri = "/webhooks/app/uninstalled"
 
 [access_scopes]
 # Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
 scopes = "write_products"
 
 [auth]
-redirect_urls = [
-  "https://hl-researcher-louisville-flush.trycloudflare.com/auth/callback",
-  "https://hl-researcher-louisville-flush.trycloudflare.com/auth/shopify/callback",
-  "https://hl-researcher-louisville-flush.trycloudflare.com/api/auth/callback"
-]
+redirect_urls = [ "https://example.com/api/auth" ]
 
 [pos]
 embedded = false
