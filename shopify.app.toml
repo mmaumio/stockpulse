@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "0248a7ca81b827df5b09c31c2936c10b"
-application_url = "https://rivers-cleaners-oval-arcade.trycloudflare.com"
+application_url = "https://houston-junction-jail-ground.trycloudflare.com"
 embedded = true
 name = "StockPulse"
 handle = "stockpulse-app"
@@ -28,9 +28,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://rivers-cleaners-oval-arcade.trycloudflare.com/auth/callback",
-  "https://rivers-cleaners-oval-arcade.trycloudflare.com/auth/shopify/callback",
-  "https://rivers-cleaners-oval-arcade.trycloudflare.com/api/auth/callback"
+  "https://houston-junction-jail-ground.trycloudflare.com/auth/callback",
+  "https://houston-junction-jail-ground.trycloudflare.com/auth/shopify/callback",
+  "https://houston-junction-jail-ground.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]

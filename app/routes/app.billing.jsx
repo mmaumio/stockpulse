@@ -118,7 +118,7 @@ export default function Index() {
               <Text as="h2" variant="headingMd">
                 Monthly Plan
               </Text>
-              <Text>Cost: $3.99</Text>
+              <Text>Cost: $4.69</Text>
               <Text>Billed Monthly</Text>
               <div style={{ height: "15px" }} />
               {!hasSubscription && (
@@ -149,7 +149,7 @@ export default function Index() {
               <Text as="h2" variant="headingMd">
                 Yearly Plan
               </Text>
-              <Text>Cost: $39.99</Text>
+              <Text>Cost: $47.69</Text>
               <Text>Billed Annually</Text>
               <div style={{ height: "15px" }} />
               {!hasSubscription && (
