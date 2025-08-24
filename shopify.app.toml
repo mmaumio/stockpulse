@@ -1,14 +1,14 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "75cf1c03bbbc8d582855d651beb82d5e"
-application_url = "https://example.com/"
+application_url = "https://headset-adapter-windsor-immigration.trycloudflare.com"
 embedded = true
 name = "StockPulse"
-handle = "stockpulse-2"
+handle = "stockpulse-stock-counter"
 
 [build]
 automatically_update_urls_on_dev = true
-dev_store_url = "https://stockpulse-counter.myshopify.com/"
+dev_store_url = "stockpulse-counter.myshopify.com"
 include_config_on_deploy = true
 
 [webhooks]
@@ -27,7 +27,11 @@ api_version = "2025-07"
 scopes = "write_products"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://headset-adapter-windsor-immigration.trycloudflare.com/auth/callback",
+  "https://headset-adapter-windsor-immigration.trycloudflare.com/auth/shopify/callback",
+  "https://headset-adapter-windsor-immigration.trycloudflare.com/api/auth/callback"
+]
 
 [pos]
 embedded = false
