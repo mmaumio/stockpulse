@@ -1,5 +1,6 @@
 {% assign current_variant = product.selected_or_first_available_variant %}
 {% assign inventory_quantity = current_variant.inventory_quantity %}
+{% assign inventory_management = current_variant.inventory_management %}
 
 {% assign app_settings = app.metafields.stockpulse.stock_counter_settings.value %}
 
@@ -95,6 +96,8 @@
 <!-- Target Type: {{ target_type }} -->
 <!-- Low Stock Level: {{ low_stock_level }} -->
 <!-- High Stock Level: {{ high_stock_level }} -->
+<!-- Inventory Management: {{ inventory_management }} -->
+<!-- Inventory Quantity: {{ inventory_quantity }} -->
 <!-- INFO END -->
 
 {% assign should_show = false %}
@@ -138,25 +141,35 @@
 
 <!-- DEBUG: inventory_quantity={{ inventory_quantity }}, low_stock_level={{ low_stock_level }}, high_stock_level={{ high_stock_level }} -->
 
+{% comment %}Check if inventory is tracked - only show messages if inventory is being tracked{% endcomment %}
+{% assign inventory_tracked = false %}
+{% if inventory_management == 'shopify' or inventory_management == 'fulfillment_service' %}
+  {% assign inventory_tracked = true %}
+{% endif %}
+
+<!-- Debug: Inventory tracked: {{ inventory_tracked }} -->
+
 {% comment %}Determine which stock level to show{% endcomment %}
 {% assign show_out_of_stock = false %}
 {% assign show_only_one_left = false %}
 {% assign show_low_stock = false %}
 {% assign show_high_stock = false %}
 
-{% if inventory_quantity <= 0 %}
-  {% assign show_out_of_stock = true %}
-{% elsif inventory_quantity == 1 %}
-  {% assign show_only_one_left = true %}
-{% elsif inventory_quantity <= low_stock_level %}
-  {% assign show_low_stock = true %}
-{% elsif inventory_quantity >= high_stock_level %}
-  {% assign show_high_stock = true %}
+{% if inventory_tracked %}
+  {% if inventory_quantity <= 0 %}
+    {% assign show_out_of_stock = true %}
+  {% elsif inventory_quantity == 1 %}
+    {% assign show_only_one_left = true %}
+  {% elsif inventory_quantity <= low_stock_level %}
+    {% assign show_low_stock = true %}
+  {% elsif inventory_quantity >= high_stock_level %}
+    {% assign show_high_stock = true %}
+  {% endif %}
 {% endif %}
 
 <!-- Should Show: {{ should_show }} --> 
 
-{% if should_show %}
+{% if should_show and inventory_tracked %}
   <div 
     class="stock-pulse"
     data-product-id="{{ product.id }}"

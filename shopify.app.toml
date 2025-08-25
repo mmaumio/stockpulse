@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "75cf1c03bbbc8d582855d651beb82d5e"
-application_url = "https://headset-adapter-windsor-immigration.trycloudflare.com"
+application_url = "https://consensus-ak-artists-vsnet.trycloudflare.com"
 embedded = true
 name = "StockPulse"
 handle = "stockpulse-stock-counter"
@@ -28,9 +28,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://headset-adapter-windsor-immigration.trycloudflare.com/auth/callback",
-  "https://headset-adapter-windsor-immigration.trycloudflare.com/auth/shopify/callback",
-  "https://headset-adapter-windsor-immigration.trycloudflare.com/api/auth/callback"
+  "https://consensus-ak-artists-vsnet.trycloudflare.com/auth/callback",
+  "https://consensus-ak-artists-vsnet.trycloudflare.com/auth/shopify/callback",
+  "https://consensus-ak-artists-vsnet.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]
