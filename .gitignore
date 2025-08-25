@@ -10,6 +10,7 @@ node_modules
 /prisma/dev.sqlite
 /prisma/dev.sqlite-journal
 database.sqlite
+shopify.app.toml
 
 .env
 .env.*
@@ -23,4 +24,3 @@ database.sqlite
 # Ignore shopify files created during app dev
 .shopify/*
 .shopify.lock
-shopify.app.toml
