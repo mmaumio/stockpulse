@@ -1,14 +1,14 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "75cf1c03bbbc8d582855d651beb82d5e"
-application_url = "https://refer-lace-toronto-peer.trycloudflare.com"
+application_url = "https://stock-pulse.fly.dev"
 embedded = true
 name = "StockPulse"
 handle = "stockpulse-stock-counter"
 
 [build]
 include_config_on_deploy = true
-automatically_update_urls_on_dev = true
+automatically_update_urls_on_dev = false
 dev_store_url = "stockpulse-counter.myshopify.com"
 
 [webhooks]
@@ -28,9 +28,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://refer-lace-toronto-peer.trycloudflare.com/auth/callback",
-  "https://refer-lace-toronto-peer.trycloudflare.com/auth/shopify/callback",
-  "https://refer-lace-toronto-peer.trycloudflare.com/api/auth/callback"
+  "https://stock-pulse.fly.dev/auth/callback",
+  "https://stock-pulse.fly.dev/auth/shopify/callback",
+  "https://stock-pulse.fly.dev/api/auth/callback"
 ]
 
 [pos]

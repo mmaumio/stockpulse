@@ -41,7 +41,7 @@ export const action = async ({ request }) => {
     ...Object.fromEntries(await request.formData()),
   };
   const action = data.action;
-  const isTest = true;
+  const isTest = false;
 
   if (!action) {
     return null;
@@ -65,7 +65,7 @@ export const action = async ({ request }) => {
       plans: [PLAN],
       isTest: isTest,
       onFailure: async () => billing.request({ plan: PLAN, isTest: isTest }),
-      returnUrl: `https://${shop}/admin/apps/stockpulse-2/app`,
+      returnUrl: `https://${shop}/admin/apps/stockpulse-stock-counter/app`,
     });
   }
 
