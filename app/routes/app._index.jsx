@@ -135,7 +135,7 @@ export const loader = async ({ request }) => {
 	  }
   
 	  // 4️⃣ Fetch collections
-	  const appBlockId = process.env.SHOPIFY_STOCK_COUNTER_ID;
+	  const appBlockId = process.env.SHOPIFY_API_KEY;
 	  const collectionsResponse = await admin.graphql(`{ collections(first: 100) { edges { node { id title } } } }`);
 	  const collectionsData = await collectionsResponse.json();
 	  const collections = collectionsData.data.collections.edges.map(edge => ({
