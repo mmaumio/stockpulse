@@ -468,6 +468,7 @@ export default function Index() {
                     margin: "10px 0", 
                     display: "flex", 
                     alignItems: "center", 
+                    lineHeight: "1.2",
                     gap: "12px",
                     color: box.textColor,
                     fontSize: (box.textSize ? box.textSize : 20) + 'px'
@@ -804,7 +805,7 @@ export default function Index() {
                         />
                       </div>
                       
-                      <InlineGrid columns={2} gap="1000">
+                      <InlineGrid columns={1} gap="1000">
                         {idx === 2 && (
                           <TextField
                             label="Low Stock Threshold"

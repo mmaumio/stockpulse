@@ -1,7 +1,7 @@
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "0248a7ca81b827df5b09c31c2936c10b"
-application_url = "https://corners-tunnel-waiver-transform.trycloudflare.com"
+application_url = "https://distributions-helping-refinance-rooms.trycloudflare.com"
 embedded = true
 name = "StockPulse"
 handle = "stockpulse-app"
@@ -40,9 +40,9 @@ scopes = "write_products"
 
 [auth]
 redirect_urls = [
-  "https://corners-tunnel-waiver-transform.trycloudflare.com/auth/callback",
-  "https://corners-tunnel-waiver-transform.trycloudflare.com/auth/shopify/callback",
-  "https://corners-tunnel-waiver-transform.trycloudflare.com/api/auth/callback"
+  "https://distributions-helping-refinance-rooms.trycloudflare.com/auth/callback",
+  "https://distributions-helping-refinance-rooms.trycloudflare.com/auth/shopify/callback",
+  "https://distributions-helping-refinance-rooms.trycloudflare.com/api/auth/callback"
 ]
 
 [pos]
