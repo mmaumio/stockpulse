@@ -7,7 +7,6 @@ name = "StockPulse"
 handle = "stockpulse-stock-counter"
 
 [build]
-include_config_on_deploy = true
 automatically_update_urls_on_dev = false
 dev_store_url = "stockpulse-counter.myshopify.com"
 
@@ -44,6 +43,12 @@ redirect_urls = [
   "https://stock-pulse.fly.dev/auth/shopify/callback",
   "https://stock-pulse.fly.dev/api/auth/callback"
 ]
+
+[network_access]
+# The StockPulse theme block only uses its own extension assets (served by
+# Shopify) and makes no external requests.
+allowed_navigation_hosts = []
+allowed_sources = []
 
 [pos]
 embedded = false
